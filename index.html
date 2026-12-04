@@ -718,7 +718,7 @@
       <div class="ft-panel ft-active" data-ft="0">
         <div class="filt"><label>學制</label><select id="fSchoolLevel" onchange="onFilterSchoolLevel()"><option value="">全部</option><option>國中</option><option>高中</option></select></div>
         <div class="filt"><label>考試種類</label><select id="fExamType" onchange="onFilterExamType()"><option value="">全部</option><option>段考</option><option>模擬考</option><option>會考</option><option>學測</option></select></div>
-        <div id="fRoundWrap" class="filt" style="display:none"><label>第幾次</label><select id="fRound" onchange="render()"><option value="">全部</option><option>第一次</option><option>第二次</option><option>第三次</option></select></div>
+        <div id="fRoundWrap" class="filt" style="display:none"><label>第幾次</label><select id="fRound" onchange="render()"><option value="">全部</option><option>第一次</option><option>第二次</option><option>第三次</option><option>第四次</option></select></div>
         <div class="grid2">
           <div class="filt"><label>學年</label><select id="fYear" onchange="render()"><option value="">全部</option></select></div>
           <div id="fSemWrap" class="filt"><label>學期</label><select id="fSem" onchange="render()"><option value="">全部</option><option>上</option><option>下</option></select></div>
@@ -853,7 +853,7 @@
     </div>
     <div class="field" style="margin-top:-2px"><div id="examPdfBar" ondragover="examPdfDrag(event,true)" ondragleave="examPdfDrag(event,false)" ondrop="examPdfDrop(event)" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted);padding:8px 10px;background:#faf8f4;border:2px dashed #c8b89a;border-radius:8px"></div><input type="file" id="examPdfIn" accept="application/pdf,.pdf" style="display:none" onchange="uploadExamPdfFile(this.files[0],(document.getElementById('eExam').value||'').trim());this.value=''"></div>
     <div class="grid2">
-      <div class="field"><label>段考次（選了會自動更新考試名稱）</label><select id="eExamRound" onchange="onEditExamRound()"><option value="">— 請選擇 —</option><option>第一次段考</option><option>第二次段考</option><option>第三次段考</option><option>第一次模擬考</option><option>第二次模擬考</option><option>第三次模擬考</option><option>會考</option><option>學測</option><option>分科測驗</option></select></div>
+      <div class="field"><label>段考次（選了會自動更新考試名稱）</label><select id="eExamRound" onchange="onEditExamRound()"><option value="">— 請選擇 —</option><option>第一次段考</option><option>第二次段考</option><option>第三次段考</option><option>第一次模擬考</option><option>第二次模擬考</option><option>第三次模擬考</option><option>第四次模擬考</option><option>會考</option><option>學測</option><option>分科測驗</option></select></div>
     </div>
     <div class="grid2">
       <div class="field"><label>答案</label><input type="text" id="eAns" placeholder="A" onfocus="editRichSetTarget(this)"></div>
@@ -1917,7 +1917,7 @@ function _pgGradeFromExam(exam,book){
   }
   return _pgBookToGrade(book);
 }
-function _pgExamRound(exam){if(!exam)return '';if(exam.includes('會考'))return '會考';if(exam.includes('學測'))return '學測';if(exam.includes('分科測驗'))return '分科測驗';const mk=exam.includes('模擬')||exam.includes('模考');if(exam.includes('第一次'))return mk?'第一次模擬考':'第一次段考';if(exam.includes('第二次'))return mk?'第二次模擬考':'第二次段考';if(exam.includes('第三次'))return mk?'第三次模擬考':'第三次段考';return exam;}
+function _pgExamRound(exam){if(!exam)return '';if(exam.includes('會考'))return '會考';if(exam.includes('學測'))return '學測';if(exam.includes('分科測驗'))return '分科測驗';const mk=exam.includes('模擬')||exam.includes('模考');if(exam.includes('第一次'))return mk?'第一次模擬考':'第一次段考';if(exam.includes('第二次'))return mk?'第二次模擬考':'第二次段考';if(exam.includes('第三次'))return mk?'第三次模擬考':'第三次段考';if(exam.includes('第四次'))return mk?'第四次模擬考':'第四次段考';if(exam.includes('第五次'))return mk?'第五次模擬考':'第五次段考';return exam;}
 // 考卷名稱本身有寫科目（例如同校同次段考被拆成「...-地科」「...-理化」兩張獨立考卷）才把科目算進 key，
 // 跟 progress.html 的 parseSubject()/makeId() 用同一套規則，兩邊算出來的 key 才會一致、進度才能同步。
 function _pgParseSubject(exam){
@@ -4069,7 +4069,7 @@ function onFilterSchoolLevel(){
   onFilterExamType();onFilterField();}
 
 /* selectFiltered 統一用 matches()，見下方 script */
-function examRound(exam){if(!exam)return '';if(exam.includes('會考'))return '會考';if(exam.includes('學測'))return '學測';if(exam.includes('分科測驗'))return '分科測驗';const mk=exam.includes('模擬')||exam.includes('模考');if(exam.includes('第一次'))return mk?'第一次模擬考':'第一次段考';if(exam.includes('第二次'))return mk?'第二次模擬考':'第二次段考';if(exam.includes('第三次'))return mk?'第三次模擬考':'第三次段考';return '';}
+function examRound(exam){if(!exam)return '';if(exam.includes('會考'))return '會考';if(exam.includes('學測'))return '學測';if(exam.includes('分科測驗'))return '分科測驗';const mk=exam.includes('模擬')||exam.includes('模考');if(exam.includes('第一次'))return mk?'第一次模擬考':'第一次段考';if(exam.includes('第二次'))return mk?'第二次模擬考':'第二次段考';if(exam.includes('第三次'))return mk?'第三次模擬考':'第三次段考';if(exam.includes('第四次'))return mk?'第四次模擬考':'第四次段考';if(exam.includes('第五次'))return mk?'第五次模擬考':'第五次段考';return '';}
 /* ===== 渲染 ===== */
 function esc(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
 const _NEG_KW=/錯誤|不適當|不正確|不恰當|不合理|不完整|不符合|不成立|為非/g;
