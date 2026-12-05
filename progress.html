@@ -185,6 +185,7 @@ let aiMode = new URLSearchParams(location.search).get('ai')==='1';
 let aiExam = new URLSearchParams(location.search).get('exam')||'';
 let reviewQuestions = {}; // {exam id: questions[]}
 let reviewState = {}; // {exam id: {open, rows, busy, abort}}
+let qaImagePassages = new Map();
 let passageByGroup = {}; // {group_id: passage question}
 function gradeGroup(ex){
   const g=(ex&&ex.grade)||'';
@@ -387,6 +388,7 @@ async function loadAll(){
   // 依語意 key 分組：school + grade + year + examRound（＋考卷名稱本身有寫科目才加科目，見 parseSubject）
   const grouped = {};
   reviewQuestions={};
+  qaImagePassages=QAGate.passageIndex(allQs);
   passageByGroup=Object.fromEntries(allQs.filter(q=>q.type==='passage'&&q.group_id).map(q=>[q.group_id,q]));
   allQs.filter(q=>q.type!=='passage').forEach(q => {
     const school = (q.school||'').trim();
@@ -520,7 +522,7 @@ function render(){
       : `<span class="link-btn-ph"></span>`;
     const countCell = ex.count===null ? '<span style="color:#bbb">—</span>' : `<span class="count-badge">${ex.count}</span>`;
     const aiHref=`progress.html?ai=1&exam=${encodeURIComponent(shownName)}${demoMode?'&demo=1':''}`;
-    const audit=ProgressReview.auditQuestions(reviewQuestions[id]||[],q=>QAGate.isVerified(q)?[]:QAGate.checkFields({題目:q.q||'',答案:q.ans||'',題型:q.type||'',圖表類型:q.chart||''},{hasImage:Array.isArray(q.imgs)&&q.imgs.length>0}));
+    const audit=ProgressReview.auditQuestions(reviewQuestions[id]||[],q=>QAGate.isVerified(q)?[]:QAGate.checkFields({題目:q.q||'',答案:q.ans||'',題型:q.type||'',圖表類型:q.chart||''},{hasImage:QAGate.hasImage(q,qaImagePassages)}));
     auditById[id]=audit;
     const needVerify=audit.missingImage||audit.incompleteOptions||audit.missingAnswer||audit.flagged;
     const auditCell=renderAudit(audit)+(needVerify?`<br><button class="verify-btn" title="我已人工檢查完這份考卷：取消待確認、不再顯示缺圖／選項／答案提示，考卷即可使用" onclick="verifyExam('${esc(id)}','${esc(shownName)}')">✅ 檢查完成</button>`:'');
@@ -629,7 +631,7 @@ async function verifyExam(id,name){
   const qs=reviewQuestions[id]||[];
   if(!qs.length){alert('找不到這份考卷的題目。');return;}
   if(demoMode){alert('示範模式不會儲存變更。');return;}
-  const pending=qs.filter(q=>!QAGate.isVerified(q)&&(q.flag||QAGate.checkFields({題目:q.q||'',答案:q.ans||'',題型:q.type||'',圖表類型:q.chart||''},{hasImage:Array.isArray(q.imgs)&&q.imgs.length>0}).length)).length;
+  const pending=qs.filter(q=>!QAGate.isVerified(q)&&(q.flag||QAGate.checkFields({題目:q.q||'',答案:q.ans||'',題型:q.type||'',圖表類型:q.chart||''},{hasImage:QAGate.hasImage(q,qaImagePassages)}).length)).length;
   if(!confirm('「'+name+'」共 '+qs.length+' 題，其中 '+pending+' 題有待確認或系統檢查提示。\n\n按確定後會把這份考卷標成「人工確認無誤」：\n・取消所有「待確認」\n・不再顯示缺圖、選項、答案等檢查提示\n・考卷即可正常使用\n\n確定這份考卷已檢查完成嗎？'))return;
   let ok=0,fail=0,i=0;
   const worker=async()=>{while(i<qs.length){const q=qs[i++];const basis=QAGate.verifiedBasis(q.basis);const {error}=await sb.from('questions').update({flag:false,basis,updated_at:new Date().toISOString()}).eq('id',q.id);if(error){fail++;console.error(error);}else{ok++;q.flag=false;q.basis=basis;}}};
@@ -645,7 +647,7 @@ function renderAudit(a){
   return `${bar}<div class="audit-copy">${txt}<br><b>可出卷 ${a.ready}/${total}</b></div>`;
 }
 function qaFlagsFor(q){
-  const flags=QAGate.checkFields({題目:q.q||'',答案:q.ans||'',題型:q.type||'',圖表類型:q.chart||''},{hasImage:Array.isArray(q.imgs)&&q.imgs.length>0})||[];
+  const flags=QAGate.checkFields({題目:q.q||'',答案:q.ans||'',題型:q.type||'',圖表類型:q.chart||''},{hasImage:QAGate.hasImage(q,qaImagePassages)})||[];
   const cn={missing_image:'疑似缺少圖片',possible_missing_image:'可能缺少圖片',incomplete_options:'選項可能不完整',missing_answer:'答案未填'};
   return flags.map(x=>({rule:x[1]||x.code||'qa',description:cn[x[1]||x.code]||x[0]||'品質關檢查結果'}));
 }
