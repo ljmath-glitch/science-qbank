@@ -88,7 +88,10 @@ def image_flags(question):
     return flags
 
 def check_question(question):
-    flags = image_flags(question); body, answer = text(question.get("題目")), normalized_answer(question.get("答案")); parts=option_parts(body); kind=question_kind(question, parts)
+    flags = image_flags(question)
+    if text(question.get("待確認")).strip().upper() == "Y" and "[回報] 題目含圖" in text(question.get("判斷依據")) and not any(f["rule"] == "missing_image" for f in flags):
+        add_flag(flags, "block", "missing_image", "匯入時標記含圖，但尚未上傳圖片。")
+    body, answer = text(question.get("題目")), normalized_answer(question.get("答案")); parts=option_parts(body); kind=question_kind(question, parts)
     if kind in {"choice", "multiple", "truefalse"}:
         allowed = "OXTFAB" if kind == "truefalse" else "".join(parts) or "ABCDE"
         if kind != "truefalse":

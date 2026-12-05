@@ -2998,6 +2998,10 @@ function plainSubscripts(s){
   });
   return t;
 }
+// 〔含圖〕／〔表格〕：匯入時從文字拿掉，改記在 flag＋備註，圖片上傳前品質關視為缺圖。
+const IMG_MARK=/〔(?:含圖|表格)\s*\d*〕|【含圖】/;
+const IMG_MARK_G=/〔(?:含圖|表格)\s*\d*〕|【含圖】/g;
+function markAwaitingImage(it,note){it.flag=true;it._hadImgMarker=true;if(!/\[回報\] 題目含圖/.test(it.basis||''))it.basis=it.basis?note+'｜'+it.basis:note;}
 async function doImport(){if(!requireCloud())return;const rows=parseCSV(csvArea.value);if(!rows.length){alert('沒有資料');return}
   let start=0;const head=rows[0].join('');if(head.includes('題目')||head.includes('年度')||head.includes('冊數'))start=1;const adds=[];
   const examKeys=new Map();
@@ -3072,10 +3076,9 @@ async function doImport(){if(!requireCloud())return;const rows=parseCSV(csvArea.
     // 承上題 必須有 groupId
     if(/承上題/.test(it.q)&&!it.groupId){it.flag=true;if(!it.basis)it.basis='[回報] 承上題但缺少題組ID，請補填';}
     // 〔含圖〕需手動上傳圖片：先用來標記待確認，再把標記文字從題目中拿掉，不留在畫面上
-    if(/〔含圖〕|【含圖】/.test(it.q||'')){
-      it.flag=true;if(!it.basis)it.basis='[回報] 題目含圖，請編輯此題並上傳圖片';
-      it._hadImgMarker=true;
-      it.q=it.q.replace(/〔含圖〕|【含圖】/g,'').replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim();
+    if(IMG_MARK.test(it.q||'')){
+      markAwaitingImage(it,'[回報] 題目含圖，請編輯此題並上傳圖片');
+      it.q=it.q.replace(IMG_MARK_G,'').replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim();
     }
     adds.push(it)}
   // 題組ID只有1題 → 可能其他題漏填
@@ -3097,7 +3100,8 @@ async function doImport(){if(!requireCloud())return;const rows=parseCSV(csvArea.
       if(withSep){const si=withSep.q.indexOf(SEP);pText=withSep.q.slice(0,si).trim();withSep.q=withSep.q.slice(si+SEP.length).trim();}
     }
     // 即使題組只有共用圖片、沒有文字，也建立空的 passage 資料列，讓圖片有正式存放目標。
-    pText=pText.replace(/〔含圖〕|【含圖】/g,'').replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim();
+    if(IMG_MARK.test(pText))groupRows.forEach(x=>markAwaitingImage(x,'[回報] 題目含圖（題組文章），請上傳圖片'));
+    pText=pText.replace(IMG_MARK_G,'').replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim();
     const dupPassage=(PASSAGES[it.groupId]&&PASSAGES[it.groupId].exam===it.exam)?PASSAGES[it.groupId]:null;
     // 同樣要保留既有題組文章已上傳的圖片，避免重複匯入時被清空
     passageAdds.push({id:dupPassage?dupPassage.id:uid(),groupId:it.groupId,type:'passage',q:pText,sol:'',ans:'',imgs:dupPassage?dupPassage.imgs:[],
@@ -4576,7 +4580,7 @@ function typeName(code){const t=QTYPES.find(x=>x.code===normType(code));return t
 // 僅在卡片顯示（或「只看通過」篩選）時運算，並依題目與題組內容快取。
 const _qaCache=new WeakMap();
 function qaGateFor(it){
-  const ps=it.groupId&&PASSAGES[it.groupId],sig=[it.q,it.ans,it.type,it.chart,it.sol,JSON.stringify(it.imgs||[]),ps&&ps.q,JSON.stringify(ps&&ps.imgs||[])].join('\u0001');
+  const ps=it.groupId&&PASSAGES[it.groupId],sig=[it.q,it.ans,it.type,it.chart,it.sol,JSON.stringify(it.imgs||[]),it.flag,it.basis,ps&&ps.q,JSON.stringify(ps&&ps.imgs||[])].join('\u0001');
   const old=_qaCache.get(it);if(old&&old.sig===sig)return old;
   const flags=QAGate.checkQuestion(it,{passage:ps,hasImage:!!((it.imgs&&it.imgs.length)||(ps&&ps.imgs&&ps.imgs.length))});
   const value={sig,flags,severity:flags.some(x=>x[0]==='block')?'block':flags.length?'warn':'pass'};_qaCache.set(it,value);return value;
