@@ -2392,7 +2392,7 @@ main .btn-even .btn{width:100%;min-width:0;white-space:nowrap;padding:0 4px;min-
         const w=promptSource.contentWindow;await waitForPromptBuilder('doImport');
         if(!w.csvArea)throw new Error('題庫匯入程式尚未載入完成，請稍候再按一次');
         setState('正在匯入題目…');let loaded=false;const _ld=w.load;w.load=async function(...a){loaded=true;return _ld.apply(this,a)};
-        let importResult=null;try{w.csvArea.value=csv;importResult=await w.doImport()}finally{w.load=_ld}
+        let importResult=null;try{w.csvArea.value=csv;const sourceText=(typeof ocrAllMarkdown==='function'?ocrAllMarkdown():'')||'';w._importSourceText=sourceText.trim();const sourceBox=w.document.getElementById('importSourceText');if(sourceBox)sourceBox.value=w._importSourceText;importResult=await w.doImport()}finally{w.load=_ld}
         if(!loaded){setState('題目沒有匯入（已取消或發生錯誤）。');return}
         const imgs=cropCandidates.filter(x=>!x.skip);let note='';
         if(imgs.length){setState('題目已匯入，正在貼入 '+imgs.length+' 張圖…');

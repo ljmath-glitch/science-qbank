@@ -801,6 +801,10 @@
     （選項放在「題目」內以換行分隔即可；難度由三個分數自動計算）</p>
     <input type="file" accept=".csv,.txt,.xlsx,.xls" onchange="loadCsvFile(event)" style="margin-bottom:10px;font-family:inherit;font-size:13px">
     <textarea id="csvArea" style="min-height:200px" placeholder="貼上 CSV 內容，或直接將 CSV / Excel 檔案拖曳至此" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="event.preventDefault();this.classList.remove('drag-over');_dropFileToArea(event,'csvArea')"></textarea>
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><b>原卷比對（建議提供）</b><p style="margin:5px 0 8px;color:var(--muted)">可貼原卷文字，或選有文字層的 PDF。掃描 PDF 若沒有文字層，需先 OCR。</p>
+      <input id="importSourcePdf" type="file" accept=".pdf,application/pdf" onchange="loadImportSourcePdf(event)" style="font-family:inherit;font-size:13px;margin-bottom:7px">
+      <textarea id="importSourceText" style="min-height:100px" placeholder="貼上獨立於匯入題目的原卷文字；不提供也可繼續，但會明確提示未比對"></textarea>
+    </div>
   </div>
   <div class="dlg-foot"><button class="btn" onclick="importDlg.close()">取消</button><button class="btn primary" onclick="doImport()">匯入</button></div>
 </dialog>
@@ -1459,6 +1463,7 @@
 
 <script src="syllabus.js"></script>
 <script src="qa-gate.js"></script>
+<script src="import-gate.js"></script>
 <script>
 const QTYPES = [
   {code:'A1',name:'概念辨識',group:'A 觀念型'},
@@ -2498,7 +2503,9 @@ function parseCSV(text){const rows=[];let row=[],cell='',q=false;text=text.repla
     if(q){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}
     else{if(c==='"')q=true;else if(c===','){row.push(cell);cell=''}else if(c==='\n'){row.push(cell);rows.push(row);row=[];cell=''}else cell+=c}}
   if(cell!==''||row.length){row.push(cell);rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()!==''))}
-function openImport(){csvArea.value='';importDlg.showModal()}
+let _importSourceText='';
+function openImport(){csvArea.value='';_importSourceText='';document.getElementById('importSourceText').value='';document.getElementById('importSourcePdf').value='';importDlg.showModal()}
+async function loadImportSourcePdf(e){const f=e.target.files&&e.target.files[0];if(!f)return;try{const lib=await import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs');lib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';const doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;let parts=[];for(let p=1;p<=doc.numPages;p++){const page=await doc.getPage(p),tc=await page.getTextContent();parts.push(tc.items.map(x=>x.str||'').join(' '));}const t=parts.join('\n').trim();if(!t){_importSourceText='';document.getElementById('importSourceText').value='';alert('這份 PDF 沒有可抽取的文字層，請貼上 OCR 原文或先對 PDF 執行 OCR。');return}_importSourceText=t;document.getElementById('importSourceText').value=t;}catch(err){alert('PDF 文字抽取失敗：'+(err.message||err));}}
 function _dropFileToArea(e,areaId){
   const f=e.dataTransfer.files[0];if(!f)return;
   const el=document.getElementById(areaId);
@@ -3054,6 +3061,8 @@ function plainSubscripts(s){
   return t;
 }
 async function doImport(){if(!requireCloud())return;const rows=parseCSV(csvArea.value);if(!rows.length){alert('沒有資料');return}
+  const importSource=(document.getElementById('importSourceText')?.value||_importSourceText||'').trim();
+  if(!importSource&&!confirm('這份沒有跟原卷比對。仍要匯入嗎？'))return;
   let start=0;const head=rows[0].join('');if(head.includes('題目')||head.includes('年度')||head.includes('冊數'))start=1;const adds=[];
   const examKeys=new Map();
   // 重複匯入時要沿用既有題目的 id，upsert 才會真的「覆蓋」而不是多插入一筆重複題目
@@ -3114,10 +3123,11 @@ async function doImport(){if(!requireCloud())return;const rows=parseCSV(csvArea.
     // 往回找舊格式（如「113上」嵌在年度欄的舊 exam 名稱）以避免重複匯入
     const _oldFmt=fmtExam.replace(/-上學期-/g,'上-').replace(/-下學期-/g,'下-').replace(/-上學期$/,'上').replace(/-下學期$/,'下');
     const dup=existingByExamNo.get(fmtExam+'|||'+_field+'|||'+g(3))||existingByExamNo.get(_oldFmt+'|||'+_field+'|||'+g(3));
+    const _flagInfo=ImportGate.parseFlag(g(18),g(17));
     const it={id:dup?dup.id:uid(),year:year,school:school,exam:fmtExam,no:g(3),ans:g(4),book:book,bookName:g(6),field:g(7),
       unit:g(8),sub:g(9),kp:g(10),summary:g(11),type:g(12),
-      step:+g(13)||0,mem:+g(14)||0,con:+g(15)||0,chart:g(16),basis:g(17),
-      flag:(g(18)==='Y'||g(18)==='y')||!g(4),q:plainSubscripts(fixControlCharEatenLatex(g(19)).replace(/承第\s*\d+\s*題/g,'承上題')),
+      step:+g(13)||0,mem:+g(14)||0,con:+g(15)||0,chart:g(16),basis:_flagInfo.basis,
+      flag:_flagInfo.flag||!g(4),q:plainSubscripts(fixControlCharEatenLatex(g(19)).replace(/承第\s*\d+\s*題/g,'承上題')),
       // 覆蓋既有題目時，若這次 CSV 的詳解欄是空的，保留原本已寫好的詳解，不要清空（常見情境：先匯入原始考卷、詳解另外用 AI 產生後才補上，之後如果重新匯入原始 CSV 不該把詳解洗掉）
       sol:(r.length>=22?normalizeSol(fixControlCharEatenLatex(g(20))):'')||(dup?dup.sol:''),
       _passage:is23?plainSubscripts(fixControlCharEatenLatex(g(21)).replace(/承第\s*\d+\s*題/g,'承上題')):'',
@@ -3164,6 +3174,14 @@ async function doImport(){if(!requireCloud())return;const rows=parseCSV(csvArea.
       step:0,mem:0,con:0,chart:'',basis:'',flag:false});
   });
   if(!adds.length){alert('沒有可匯入的題目');return}
+  if(_badExamRows.length){const e=new Error('匯入已停止，沒有寫入任何資料：'+_badExamRows.length+' 筆缺少學校／學年／考試名稱，例如 '+_badExamRows.slice(0,3).join('、')+'。請到「確認考卷名稱」補上完整名稱（學校-年級-學年-學期-第幾次段考-科目）後再匯入。');e.badExamRows=_badExamRows;throw e;}
+  // Source verification precedes duplicate confirmation and every cloud write.
+  if(importSource){
+    const match=ImportGate.analyze(adds.map(it=>({no:it.no,q:it.q,passage:it.groupId?(passageAdds.find(p=>p.groupId===it.groupId)?.q||''):''})),importSource);
+    if(match.blocked){const lines=match.results.filter(x=>x.score<.45).map(x=>`第 ${x.no} 題：${Math.round(x.score*100)}%`).join('\n');alert(`匯入已停止，沒有寫入任何資料。此卷有 ${Math.round(match.paperRatio*100)}% 題目吻合度低於 45%（整卷阻擋門檻 30%）。請檢查是否使用改寫版題目，或原卷文字是否完整。\n\n低吻合題目：\n${lines||'無'}`);return;}
+    if(match.lowItems.length){const lines=match.lowItems.map(x=>`第 ${x.no} 題：${Math.round(x.score*100)}%`).join('\n');if(!confirm(`以下題目與原卷文字吻合度偏低，繼續匯入會標為「待確認」：\n${lines}\n\n仍要匯入嗎？`))return;
+      const lowIndexes=new Set(match.results.map((x,i)=>x.score<.25?i:-1).filter(i=>i>=0));adds.forEach((it,i)=>{if(!lowIndexes.has(i))return;it.flag=true;const note=`[回報] 與原卷文字吻合度 ${Math.round(match.results[i].score*100)}%，請核對原卷`;it.basis=it.basis?it.basis+'；'+note:note;});}
+  }
   // ===== 重複偵測 =====
   // 建立 DB 所有考試名稱集合（含兩種格式比對）
   // 重複偵測：同考試名稱＋同領域才算重複（不同領域是不同科目分開出卷的正常情況）
@@ -3189,7 +3207,6 @@ async function doImport(){if(!requireCloud())return;const rows=parseCSV(csvArea.
     const go=confirm(msg);
     if(!go)return;
   }
-  if(_badExamRows.length){const e=new Error('匯入已停止，沒有寫入任何資料：'+_badExamRows.length+' 筆缺少學校／學年／考試名稱，例如 '+_badExamRows.slice(0,3).join('、')+'。請到「確認考卷名稱」補上完整名稱（學校-年級-學年-學期-第幾次段考-科目）後再匯入。');e.badExamRows=_badExamRows;throw e;}
   if(passageAdds.length){const {error:pe}=await sb.from('questions').upsert(passageAdds.map(toRow));if(pe)console.error('題組文章儲存失敗',pe.message);}
   const {error}=await sb.from('questions').upsert(adds.map(toRow));
   if(error){alert('匯入雲端失敗：'+error.message);return}
