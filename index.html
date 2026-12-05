@@ -2366,6 +2366,20 @@ async function saveExamPdfPair(examName,original,clean){
   if(typeof renderExamPdfBar==='function')renderExamPdfBar();
   return patch;
 }
+// 考卷名稱在「確認考卷名稱」被校正後，原稿／清稿對照要跟著換成最後匯入的名稱。回傳 true＝最後名稱已有（或已改掛）原稿。
+async function aliasExamPdfs(fromName,toName){
+  if(!toName)return false;
+  const {data,error}=await sb.from('syllabus_doc').select('content').eq('id',4).maybeSingle();
+  if(error)throw error;
+  const cur=data&&data.content?JSON.parse(data.content):{};
+  if(cur[toName])return true;
+  const patch={};
+  if(fromName&&cur[fromName]){patch[toName]=cur[fromName];const ck=EXAM_CLEAN_KEY(fromName);if(cur[ck])patch[EXAM_CLEAN_KEY(toName)]=cur[ck];}
+  if(!Object.keys(patch).length)return false;
+  await _mergeExamPdfs(patch);
+  if(typeof renderExamPdfBar==='function')renderExamPdfBar();
+  return true;
+}
 async function uploadExamPdfFile(file,examName){
   if(!file)return;
   if(file.type!=='application/pdf'&&!/\.pdf$/i.test(file.name)){alert('請選擇 PDF 檔。');return;}
