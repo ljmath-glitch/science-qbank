@@ -2221,7 +2221,7 @@ main .btn-even .btn{width:100%;min-width:0;white-space:nowrap;padding:0 4px;min-
         <div class="iv-body"><div class="iv-left" id="ivLeft"><div class="rv-ltools"><div class="rv-seg" id="ivTool"><button type="button" data-tool="crop" class="on" onclick="_rvTool('crop')">框選切圖</button><button type="button" data-tool="hand" onclick="_rvTool('hand')">手掌移動</button></div><button type="button" class="btn" onclick="_rvZoom(-1)">縮小</button><button type="button" class="btn" onclick="_rvZoom(1)">放大</button><button type="button" class="btn" onclick="_rvZoom(0)">還原</button><button type="button" class="btn" onclick="_rvAutoCrop()">重新自動切圖</button><button type="button" class="btn rv-closeleft" onclick="_rvLeft(false)">收起</button><span class="help" id="ivToolHint">框選切圖：在清稿上拖曳畫框，放開後輸入題號；框上可改題號、單題／題組、略過、刪除。放大後按「手掌移動」拖曳頁面（按住空白鍵也可暫時移動）。</span></div><div id="ivCropSlot"></div><div id="ivOrig" hidden></div></div>
         <div class="iv-split" id="ivSplit" title="拖拉調整左右寬度（雙擊還原）" role="separator" aria-orientation="vertical"></div>
         <div class="iv-right" id="rvRight"></div></div>
-        <div class="iv-foot"><div class="btn-even"><button type="button" class="btn primary" id="ivImportBtn" onclick="oneClickImport()">檢查完成，一鍵匯入題庫</button></div><div class="status" id="ivState"></div></div>
+        <div class="iv-foot"><div class="btn-even"><button type="button" class="btn primary" id="ivImportBtn" onclick="oneClickImport({verified:true})" title="我已經人工檢查過：匯入後不再標待確認，也不再顯示缺圖、選項等系統提示">✅ 確認無誤，匯入題庫</button><button type="button" class="btn" id="ivImportTmpBtn" onclick="oneClickImport()" title="先匯入、之後再修：有問題的題目會標成待確認">先匯入（保留待確認）</button></div><div class="status" id="ivState"></div></div>
         <div class="rv-scrim" onclick="_rvLeft(false)"></div><button type="button" class="rv-handle" onclick="_rvLeft(true)" aria-label="打開清稿"><span>清</span><span>稿</span></button></div>`;
       try{_rvSplitRestore()}catch(e){}
       try{const v=document.getElementById('ivWrap');new IntersectionObserver(es=>es.forEach(e=>v.classList.toggle('inview',e.isIntersecting&&document.getElementById('ivPane').classList.contains('on')))).observe(v.querySelector('.iv-body'))}catch(e){}
@@ -2382,12 +2382,18 @@ main .btn-even .btn{width:100%;min-width:0;white-space:nowrap;padding:0 4px;min-
     const _ic=window.inspectCsv;window.inspectCsv=function(...a){try{const v=questionCsv.value,f=fixOcrChars(v);if(f!==v)questionCsv.value=f}catch(e){}const r=_ic.apply(this,a);try{if(AK_TEACHER_PENDING&&(questionCsv.value||'').trim())applyTeacherFromOcr()}catch(e){}try{if(AK_PENDING&&(questionCsv.value||'').trim()){const m=AK_PENDING;AK_PENDING=null;setTimeout(()=>applyAnswerKey(m),0)}}catch(e){}try{if(pipeStep(4).state==='done'&&(questionCsv.value||'').trim())autoReviewNext()}catch(e){}return r};
     const _pr=window.pipeReset;if(typeof _pr==='function')window.pipeReset=function(...a){smFired=false;return _pr.apply(this,a)};
     // 一鍵匯入：題目（題庫匯入程式）→ 圖（批次貼圖）
-    window.oneClickImport=async function(){
-      const csv=(questionCsv.value||'').trim();if(!csv){alert('還沒有題目資料。');return}
+    window.oneClickImport=async function(opts){
+      const verified=!!(opts&&opts.verified);
+      let csv=(questionCsv.value||'').trim();if(!csv){alert('還沒有題目資料。');return}
       if(!examName.value.trim()){alert('找不到考卷名稱，請到「確認考卷名稱」分頁填寫。');openReviewStep(1);return}
       const D=RV.data||build();const bad=D?D.items.filter(it=>it.warns.length&&!it.warns.every(w=>w==='待確認')).length:0;
-      if(bad&&!confirm(`還有 ${bad} 題有缺圖、沒答案或題號問題。\n要先照現況匯入嗎？（這些題目在題庫會標成待確認，之後可再修）`))return;
-      const btn=document.getElementById('ivImportBtn');btn.disabled=true;
+      if(verified){if(!confirm(`確認這份考卷已經人工檢查完成嗎？${bad?`\n\n目前仍有 ${bad} 題顯示缺圖、沒答案或題號問題，`:'\n\n'}匯入後這些題目一律視為「人工確認無誤」：不會標待確認，也不再顯示系統檢查提示。\n（如果想先匯入、之後再修，請按「先匯入（保留待確認）」）`))return;
+        // 每一題的「判斷依據」加上 [已確認]、「待確認」清空；題庫匯入程式看到 [已確認] 就不會再自動標待確認
+        try{const rows=parseCSV(csv);if(rows.length>1){const hd=rows[0].map(x=>String(x||'').trim());const bi=hd.indexOf('判斷依據')>=0?hd.indexOf('判斷依據'):17,fi=hd.indexOf('待確認')>=0?hd.indexOf('待確認'):18;
+          for(let i=1;i<rows.length;i++){const row=rows[i];while(row.length<=Math.max(bi,fi))row.push('');const old=String(row[bi]||'').trim().replace(/^\[回報\]\s*/,'');row[bi]=old&&!/^\[已確認\]/.test(old)?'[已確認] '+old:(old||'[已確認]');row[fi]='';}
+          csv=_rowsToCsv(rows);}}catch(e){console.error('標記確認失敗',e)}
+      }else if(bad&&!confirm(`還有 ${bad} 題有缺圖、沒答案或題號問題。\n要先照現況匯入嗎？（這些題目在題庫會標成待確認，之後可再修）`))return;
+      const btn=document.getElementById('ivImportBtn'),btn2=document.getElementById('ivImportTmpBtn');btn.disabled=true;if(btn2)btn2.disabled=true;
       try{
         const w=promptSource.contentWindow;await waitForPromptBuilder('doImport');
         if(!w.csvArea)throw new Error('題庫匯入程式尚未載入完成，請稍候再按一次');
@@ -2407,7 +2413,7 @@ main .btn-even .btn{width:100%;min-width:0;white-space:nowrap;padding:0 4px;min-
         setState((imageIncomplete?'題目已匯入，但有圖片缺失':'匯入完成')+note+'。');try{if(imageIncomplete)pipeFail(5,note);else pipeDone(5,imgs.length+' 張圖已貼入');pipeDone(6,imageIncomplete?'題目已匯入，圖片需重試':'已匯入題庫')}catch(e){}
         if(confirm((imageIncomplete?'題目已匯入，但有圖片缺失':'匯入完成')+note+'。\n'+(imageIncomplete?'請先保留本頁並重試缺失圖片；仍要前往題庫查看嗎？':'要前往題庫查看這份考卷嗎？')))finishRawWorkflow();
       }catch(e){setState('匯入失敗：'+(e.message||e))}
-      finally{btn.disabled=false}
+      finally{btn.disabled=false;if(btn2)btn2.disabled=false}
     };
   })();
 </script>

@@ -749,6 +749,7 @@
     <main>
       <div id="pinBanner" style="display:none;align-items:center;gap:10px;background:#fff8e6;border:1px solid var(--phy);border-radius:8px;padding:8px 14px;margin-bottom:10px;font-size:13px;font-family:inherit">
         <span id="pinBannerText" style="flex:1">📌 目前篩選鈴噹題目（單題檢視）</span>
+        <button class="btn sm primary" id="pinVerifyBtn" style="display:none" onclick="verifyPinnedExam()" title="把這份考卷的題目標成「人工確認無誤」：清除待確認標記與系統檢查提示，考卷即可使用">✅ 檢查完成，這份考卷可使用</button>
         <button class="btn sm" onclick="clearPinFilter()">× 返回全部</button>
       </div>
       <div id="groupIdToolCard"></div>
@@ -2121,7 +2122,7 @@ function uid(){return 'q'+Date.now().toString(36)+Math.random().toString(36).sli
 /* ===== 欄位對應：程式內用 bookName，資料表用 book_name；其餘欄位同名 ===== */
 function toRow(it){const r={...it};r.book_name=it.bookName;delete r.bookName;
   r.group_id=it.groupId||'';delete r.groupId;
-  ['updatedAt','_diff','_sylYear','_sylSem','_examType','_examRoundNum','_grade','_fixedQ','_hadImgMarker'].forEach(k=>delete r[k]);
+  ['updatedAt','_diff','_sylYear','_sylSem','_examType','_examRoundNum','_grade','_fixedQ','_hadImgMarker','_ok'].forEach(k=>delete r[k]);
   r.updated_at=new Date().toISOString();return r;}
 function fromRow(r){const it={...r};it.bookName=r.book_name;delete it.book_name;it.groupId=r.group_id||'';delete it.group_id;
   it.imgs=Array.isArray(it.imgs)?it.imgs:[];['step','mem','con'].forEach(k=>it[k]=it[k]||0);it.flag=!!it.flag;
@@ -3124,10 +3125,11 @@ async function doImport(){if(!requireCloud())return;const rows=parseCSV(csvArea.
     const _oldFmt=fmtExam.replace(/-上學期-/g,'上-').replace(/-下學期-/g,'下-').replace(/-上學期$/,'上').replace(/-下學期$/,'下');
     const dup=existingByExamNo.get(fmtExam+'|||'+_field+'|||'+g(3))||existingByExamNo.get(_oldFmt+'|||'+_field+'|||'+g(3));
     const _flagInfo=ImportGate.parseFlag(g(18),g(17));
+    const _ok=/^\s*\[已確認\]/.test(g(17));   // 人工審核「確認無誤匯入」：不再自動標待確認
     const it={id:dup?dup.id:uid(),year:year,school:school,exam:fmtExam,no:g(3),ans:g(4),book:book,bookName:g(6),field:g(7),
       unit:g(8),sub:g(9),kp:g(10),summary:g(11),type:g(12),
       step:+g(13)||0,mem:+g(14)||0,con:+g(15)||0,chart:g(16),basis:_flagInfo.basis,
-      flag:_flagInfo.flag||!g(4),q:plainSubscripts(fixControlCharEatenLatex(g(19)).replace(/承第\s*\d+\s*題/g,'承上題')),
+      flag:_ok?false:(_flagInfo.flag||!g(4)),q:plainSubscripts(fixControlCharEatenLatex(g(19)).replace(/承第\s*\d+\s*題/g,'承上題')),
       // 覆蓋既有題目時，若這次 CSV 的詳解欄是空的，保留原本已寫好的詳解，不要清空（常見情境：先匯入原始考卷、詳解另外用 AI 產生後才補上，之後如果重新匯入原始 CSV 不該把詳解洗掉）
       sol:(r.length>=22?normalizeSol(fixControlCharEatenLatex(g(20))):'')||(dup?dup.sol:''),
       _passage:is23?plainSubscripts(fixControlCharEatenLatex(g(21)).replace(/承第\s*\d+\s*題/g,'承上題')):'',
@@ -3138,17 +3140,18 @@ async function doImport(){if(!requireCloud())return;const rows=parseCSV(csvArea.
     // 摘要若幾乎等於題目文字，匯入時清空（避免將題目原文當摘要）
     if(it.summary&&it.q){const _s=it.summary.trim(),_q=it.q.trim(),_sh=Math.min(_s.length,_q.length,60);let _m=0;for(let _i=0;_i<_sh;_i++)if(_s[_i]===_q[_i])_m++;if(_q.slice(0,_s.length+5).includes(_s)||(_sh>0&&_m/_sh>0.75))it.summary='';}
     // 承上題 必須有 groupId
-    if(/承上題/.test(it.q)&&!it.groupId){it.flag=true;if(!it.basis)it.basis='[回報] 承上題但缺少題組ID，請補填';}
+    it._ok=_ok;
+    if(!_ok&&/承上題/.test(it.q)&&!it.groupId){it.flag=true;if(!it.basis)it.basis='[回報] 承上題但缺少題組ID，請補填';}
     // 〔含圖〕需手動上傳圖片：先用來標記待確認，再把標記文字從題目中拿掉，不留在畫面上
     if(/〔含圖〕|【含圖】/.test(it.q||'')){
-      it.flag=true;if(!it.basis)it.basis='[回報] 題目含圖，請編輯此題並上傳圖片';
+      if(!_ok){it.flag=true;if(!it.basis)it.basis='[回報] 題目含圖，請編輯此題並上傳圖片';}
       it._hadImgMarker=true;
       it.q=it.q.replace(/〔含圖〕|【含圖】/g,'').replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim();
     }
     adds.push(it)}
   // 題組ID只有1題 → 可能其他題漏填
   const _gidCnt={};adds.forEach(it=>{if(it.groupId)_gidCnt[it.groupId]=(_gidCnt[it.groupId]||0)+1;});
-  adds.forEach(it=>{if(it.groupId&&_gidCnt[it.groupId]<2&&!it.flag){it.flag=true;if(!it.basis)it.basis='[回報] 題組ID只有此1題，請確認其他小題是否漏填題組ID';}});
+  adds.forEach(it=>{if(!it._ok&&it.groupId&&_gidCnt[it.groupId]<2&&!it.flag){it.flag=true;if(!it.basis)it.basis='[回報] 題組ID只有此1題，請確認其他小題是否漏填題組ID';}});
   // 題組文章處理：優先用 col 21（新格式），fallback 到【題幹】分隔（舊格式）
   // ⚠️ 不能假設題組文章一定出現在該題組「第一個被遍歷到」的列——CSV 列順序不一定跟題號順序一致
   // （AI 有時會把題組內題目輸出成非遞增題號順序），要掃整組所有列找出真正有填內容的那一列
@@ -3180,7 +3183,7 @@ async function doImport(){if(!requireCloud())return;const rows=parseCSV(csvArea.
     const match=ImportGate.analyze(adds.map(it=>({no:it.no,q:it.q,passage:it.groupId?(passageAdds.find(p=>p.groupId===it.groupId)?.q||''):''})),importSource);
     if(match.blocked){const lines=match.results.filter(x=>x.score<.45).map(x=>`第 ${x.no} 題：${Math.round(x.score*100)}%`).join('\n');alert(`匯入已停止，沒有寫入任何資料。此卷有 ${Math.round(match.paperRatio*100)}% 題目吻合度低於 45%（整卷阻擋門檻 30%）。請檢查是否使用改寫版題目，或原卷文字是否完整。\n\n低吻合題目：\n${lines||'無'}`);return;}
     if(match.lowItems.length){const lines=match.lowItems.map(x=>`第 ${x.no} 題：${Math.round(x.score*100)}%`).join('\n');if(!confirm(`以下題目與原卷文字吻合度偏低，繼續匯入會標為「待確認」：\n${lines}\n\n仍要匯入嗎？`))return;
-      const lowIndexes=new Set(match.results.map((x,i)=>x.score<.25?i:-1).filter(i=>i>=0));adds.forEach((it,i)=>{if(!lowIndexes.has(i))return;it.flag=true;const note=`[回報] 與原卷文字吻合度 ${Math.round(match.results[i].score*100)}%，請核對原卷`;it.basis=it.basis?it.basis+'；'+note:note;});}
+      const lowIndexes=new Set(match.results.map((x,i)=>x.score<.25?i:-1).filter(i=>i>=0));adds.forEach((it,i)=>{if(!lowIndexes.has(i)||it._ok)return;it.flag=true;const note=`[回報] 與原卷文字吻合度 ${Math.round(match.results[i].score*100)}%，請核對原卷`;it.basis=it.basis?it.basis+'；'+note:note;});}
   }
   // ===== 重複偵測 =====
   // 建立 DB 所有考試名稱集合（含兩種格式比對）
@@ -3218,7 +3221,7 @@ async function doImport(){if(!requireCloud())return;const rows=parseCSV(csvArea.
     if(changed)await sb.from('syllabus_doc').upsert({id:2,content:JSON.stringify(pgMap)});
   }catch(e){}
   importDlg.close();await load();buildFilters();render();
-  const _imgN=adds.filter(it=>it._hadImgMarker).length;
+  const _imgN=adds.filter(it=>it._hadImgMarker&&!it._ok).length;
   const _flagN=adds.filter(it=>it.flag).length;
   let _sumMsg=`✅ 成功匯入 ${adds.length} 題`+(passageAdds.length?`（含 ${passageAdds.length} 組題組文章）`:'')+'。';
   const _issues=[];
@@ -4681,6 +4684,33 @@ let _renderTimer=null;
 let HIDE_SOL=localStorage.getItem('hideSol')==='1';
 function renderDebounced(){clearTimeout(_renderTimer);_renderTimer=setTimeout(render,280);}
 function clearPinFilter(){_pinId=null;_pinGroupId=null;_pinExam=null;render();}
+// 一鍵「這份考卷檢查完成」：題目 basis 加上 [已確認]、取消待確認；之後系統檢查與鈴鐺都不再提示。（缺圖、缺答案等實際問題仍存在，是老師已人工確認可用）
+async function verifyExamQuestions(items){
+  if(!requireCloud())return {ok:0,fail:0};
+  let ok=0,fail=0,i=0;const now=()=>new Date().toISOString();
+  async function worker(){
+    while(i<items.length){
+      const it=items[i++];const basis=QAGate.verifiedBasis(it.basis);
+      const {error}=await sb.from('questions').update({flag:false,basis,updated_at:now()}).eq('id',it.id);
+      if(error){fail++;console.error('標記確認失敗',it.id,error);}else{ok++;it.flag=false;it.basis=basis;}
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(6,items.length)},worker));
+  return {ok,fail};
+}
+async function verifyPinnedExam(){
+  if(!_pinExam)return;
+  const items=DB.filter(it=>_pinExam.includes(it.exam)&&it.type!=='passage');
+  if(!items.length){alert('找不到這份考卷的題目。');return;}
+  const pending=items.filter(it=>it.flag||QAGate.displayIssues(it,bellQaContext(it)).length);
+  const msg=`「${_pinExam.join('」、「')}」共 ${items.length} 題，其中 ${pending.length} 題目前有待確認或系統檢查提示。\n\n按確定後，會把這份考卷標成「人工確認無誤」：\n・取消所有「待確認」\n・之後不再顯示缺圖、選項、答案等檢查提示\n・考卷即可正常組卷使用\n\n（若之後又發現問題，仍可在單題用「回報題目錯誤」重新標記）\n\n確定這份考卷已檢查完成嗎？`;
+  if(!confirm(msg))return;
+  const btn=document.getElementById('pinVerifyBtn');if(btn){btn.disabled=true;btn.textContent='處理中…';}
+  const r=await verifyExamQuestions(items);
+  if(btn){btn.disabled=false;btn.textContent='✅ 檢查完成，這份考卷可使用';}
+  render({keep:true});updateBell();
+  alert(r.fail?`完成 ${r.ok} 題，另有 ${r.fail} 題更新失敗，請稍後再按一次。`:`已標記 ${r.ok} 題為人工確認無誤。`);
+}
 function toggleFlagOnly(checked){
   const f=document.getElementById('fFlag');
   if(f)f.checked=checked;
@@ -4718,6 +4748,7 @@ function render(opts){opts=opts||{};const list=document.getElementById('list');l
   if(pinBanner){
     pinBanner.style.display=(_pinId||_pinExam)?'flex':'none';
     const pbt=document.getElementById('pinBannerText');
+    const pvb=document.getElementById('pinVerifyBtn');if(pvb)pvb.style.display=_pinExam?'':'none';
     if(pbt)pbt.textContent=_pinExam?`📌 目前篩選考卷「${esc(_pinExam.join('」、「'))}」（共 ${shown.length} 題）`:(_pinGroupId?`📌 目前篩選鈴噹題組（共 ${shown.length} 題）`:'📌 目前篩選鈴噹題目（單題檢視）');
   }
   if(!DB.length){list.innerHTML=`<div class="empty"><div class="big">🧪</div>題庫還是空的<br>點「轉檔指令」開始把段考卷轉成題目</div>`;updateFloat();updateExamProgressCard([]);updateGroupIdTool([]);return}
