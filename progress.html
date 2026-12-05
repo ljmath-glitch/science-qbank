@@ -127,6 +127,7 @@ th.sort-header:hover{background:#e5ddd0}
     <div class="stat" id="statLine"></div>
     <div class="exam-tabs" id="examTabs" aria-label="考卷種類篩選"></div>
     <div class="exam-tabs" id="gradeTabs" aria-label="年級篩選"></div>
+    <div class="exam-tabs" id="roundTabs" aria-label="段考次篩選"></div>
     <div class="exam-search"><label class="tab-label" for="examSearch">搜尋</label><input id="examSearch" type="search" placeholder="輸入學校、年度、科目…，空格可同時比對多個關鍵字" oninput="setKeyword(this.value)" onkeydown="if(event.key==='Enter')setKeyword(this.value,true)" onsearch="setKeyword(this.value,true)" onchange="setKeyword(this.value,true)" oncompositionend="setKeyword(this.value,true)"></div>
   </div>
 </div>
@@ -178,6 +179,7 @@ let sortKey = 'year';
 let sortAsc = false;
 let activeExamKind = '全部';
 let activeGrade = '全部';
+let activeRound = '全部';   // 段考次：第一次／第二次／第三次…（模擬考也依第幾次分）
 let demoMode = new URLSearchParams(location.search).get('demo')==='1';
 let aiMode = new URLSearchParams(location.search).get('ai')==='1';
 let aiExam = new URLSearchParams(location.search).get('exam')||'';
@@ -216,6 +218,9 @@ function examKind(ex){
 }
 function setExamKind(kind){activeExamKind=kind;render();}
 function setGrade(g){activeGrade=g;render();}
+function roundOf(ex){const m=/第([一二三四五六七八九十])次/.exec([ex&&ex.round,ex&&ex.displayName,...((ex&&ex.examRaws)||[])].filter(Boolean).join(' '));return m?'第'+m[1]+'次':'其他';}
+function setRound(r){activeRound=r;render();}
+const inRound=ex=>activeRound==='全部'||roundOf(ex)===activeRound;
 function normalizeKeyword(v){return String(v||'').replace(/[\u3100-\u312F\u31A0-\u31BF˙ˊˇˋ]/g,'').trim();}
 function applyKeyword(v){clearTimeout(keywordTimer);const keyword=normalizeKeyword(v);if(keyword===activeKeyword)return;activeKeyword=keyword;render();}
 function setKeyword(v,immediate){
@@ -224,7 +229,7 @@ function setKeyword(v,immediate){
   else keywordTimer=setTimeout(()=>applyKeyword(v),150);
 }
 function syncKeywordFromInput(){activeKeyword=normalizeKeyword(document.getElementById('examSearch').value);}
-function showAllCategories(){activeExamKind='全部';activeGrade='全部';render();}
+function showAllCategories(){activeExamKind='全部';activeGrade='全部';activeRound='全部';render();}
 // 進度表裡存過的「名稱」有些只是舊的自動名稱（沒人真的改過，例如少了學期或寫成「112上」）：這種直接用新的自動名稱；真的自訂過的才沿用
 function _nameKey(n){return String(n||'').replace(/(上學期|下學期)/g,'').replace(/(\d{3})[上下]/g,'$1').replace(/-{2,}/g,'-').replace(/-(理化|地科|生物)$/,'').replace(/^-|-$/g,'');}
 function shownNameOf(ex,p){
@@ -246,18 +251,26 @@ function isAllDone(ex){
 function renderExamTabs(){
   const kinds=['全部','段考','模擬考','會考','學測','分科／其他'];
   // 種類分頁的數字反映目前年級篩選下的份數（兩個篩選互相連動）
-  const base=exams.filter(ex=>matchesKeyword(ex)&&(activeGrade==='全部'||gradeGroup(ex)===activeGrade));
+  const base=exams.filter(ex=>matchesKeyword(ex)&&inRound(ex)&&(activeGrade==='全部'||gradeGroup(ex)===activeGrade));
   const counts=Object.fromEntries(kinds.map(k=>[k,k==='全部'?base.length:base.filter(ex=>examKind(ex)===k).length]));
   document.getElementById('examTabs').innerHTML='<span class="tab-label">種類</span>'+kinds.map(k=>`<button type="button" class="exam-tab ${activeExamKind===k?'active':''}" aria-pressed="${activeExamKind===k}" onclick="setExamKind('${k}')">${k}<span class="tab-count">${counts[k]}</span></button>`).join('');
 }
 function renderGradeTabs(){
   const grades=['全部','七年級','八年級','九年級','高中','其他'];
   // 年級分頁的數字反映目前種類篩選下的份數
-  const base=exams.filter(ex=>matchesKeyword(ex)&&(activeExamKind==='全部'||examKind(ex)===activeExamKind));
+  const base=exams.filter(ex=>matchesKeyword(ex)&&inRound(ex)&&(activeExamKind==='全部'||examKind(ex)===activeExamKind));
   const counts=Object.fromEntries(grades.map(g=>[g,g==='全部'?base.length:base.filter(ex=>gradeGroup(ex)===g).length]));
   // 完全沒有的年級分頁就不顯示（例如題庫全是國中就不會出現「高中」）
   const shown=grades.filter(g=>g==='全部'||g===activeGrade||counts[g]>0);
   document.getElementById('gradeTabs').innerHTML='<span class="tab-label">年級</span>'+shown.map(g=>`<button type="button" class="exam-tab ${activeGrade===g?'active':''}" aria-pressed="${activeGrade===g}" onclick="setGrade('${g}')">${g}<span class="tab-count">${counts[g]}</span></button>`).join('');
+}
+function renderRoundTabs(){
+  const rounds=['全部','第一次','第二次','第三次','第四次','第五次','其他'];
+  // 段考次分頁的數字反映目前種類、年級篩選下的份數；沒有的次別不顯示
+  const base=exams.filter(ex=>matchesKeyword(ex)&&(activeExamKind==='全部'||examKind(ex)===activeExamKind)&&(activeGrade==='全部'||gradeGroup(ex)===activeGrade));
+  const counts=Object.fromEntries(rounds.map(r=>[r,r==='全部'?base.length:base.filter(ex=>roundOf(ex)===r).length]));
+  const shown=rounds.filter(r=>r==='全部'||r===activeRound||counts[r]>0);
+  document.getElementById('roundTabs').innerHTML='<span class="tab-label">段考次</span>'+shown.map(r=>`<button type="button" class="exam-tab ${activeRound===r?'active':''}" aria-pressed="${activeRound===r}" onclick="setRound('${r}')">${r}<span class="tab-count">${counts[r]}</span></button>`).join('');
 }
 function composeDisplayName(school,grade,year,round,subject,semester){
   if(round==='會考') return (year||'')+'會考';
@@ -456,19 +469,20 @@ function render(){
   const tbody = document.getElementById('tbody');
   renderExamTabs();
   renderGradeTabs();
+  renderRoundTabs();
   // 未完成排最上面；filter 產生新陣列，sort 穩定，同組內維持欄位排序
-  const visibleExams=exams.filter(ex=>matchesKeyword(ex)&&(activeExamKind==='全部'||examKind(ex)===activeExamKind)&&(activeGrade==='全部'||gradeGroup(ex)===activeGrade)).sort((a,b)=>isAllDone(a)-isAllDone(b));
+  const visibleExams=exams.filter(ex=>matchesKeyword(ex)&&(activeExamKind==='全部'||examKind(ex)===activeExamKind)&&(activeGrade==='全部'||gradeGroup(ex)===activeGrade)&&inRound(ex)).sort((a,b)=>isAllDone(a)-isAllDone(b));
   const keywordExams=exams.filter(ex=>matchesKeyword(ex));
-  const filterLabel=[activeExamKind==='全部'?'':activeExamKind,activeGrade==='全部'?'':activeGrade,activeKeyword?'「'+activeKeyword+'」':''].filter(Boolean).join('・')||'全部';
+  const filterLabel=[activeExamKind==='全部'?'':activeExamKind,activeGrade==='全部'?'':activeGrade,activeRound==='全部'?'':activeRound,activeKeyword?'「'+activeKeyword+'」':''].filter(Boolean).join('・')||'全部';
   document.getElementById('statLine').textContent = filterLabel+'：共 '+visibleExams.length+' 份考卷';
 
   if(!visibleExams.length){
     tbody.innerHTML = '';
     const emptyMsg=document.getElementById('emptyMsg');
-    if(activeKeyword&&(activeExamKind!=='全部'||activeGrade!=='全部')&&keywordExams.length){
-      emptyMsg.innerHTML='目前的種類／年級篩選下沒有，其他分類有 '+keywordExams.length+' 份 <button type="button" onclick="showAllCategories()">顯示全部分類</button>';
+    if(activeKeyword&&(activeExamKind!=='全部'||activeGrade!=='全部'||activeRound!=='全部')&&keywordExams.length){
+      emptyMsg.innerHTML='目前的種類／年級／段考次篩選下沒有，其他分類有 '+keywordExams.length+' 份 <button type="button" onclick="showAllCategories()">顯示全部分類</button>';
     }else{
-      emptyMsg.textContent=(activeExamKind==='全部'&&activeGrade==='全部'&&!activeKeyword)?'題庫中尚無題目，請先到題庫匯入資料。':(activeKeyword?'找不到符合'+filterLabel+'的考卷。':'目前沒有「'+filterLabel+'」考卷。');
+      emptyMsg.textContent=(activeExamKind==='全部'&&activeGrade==='全部'&&activeRound==='全部'&&!activeKeyword)?'題庫中尚無題目，請先到題庫匯入資料。':(activeKeyword?'找不到符合'+filterLabel+'的考卷。':'目前沒有「'+filterLabel+'」考卷。');
     }
     emptyMsg.style.display = 'block';
     return;
