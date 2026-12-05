@@ -685,6 +685,7 @@ header .sub{font-size:11px;color:var(--muted);margin-top:2px;letter-spacing:1px;
       <option value="第一次模擬考">第一次模擬考</option>
       <option value="第二次模擬考">第二次模擬考</option>
       <option value="第三次模擬考">第三次模擬考</option>
+      <option value="第四次模擬考">第四次模擬考</option>
       <option value="學測">學測</option>
       <option value="會考">會考</option>
       <option value="分科測驗">分科測驗</option>
@@ -1891,7 +1892,7 @@ function gradeFromExam(exam,book){
   }
   return bookToGrade(book);
 }
-function examRound(exam){if(!exam)return '';if(exam.includes('會考'))return '會考';if(exam.includes('學測'))return '學測';if(exam.includes('分科測驗'))return '分科測驗';if(exam.includes('第一次'))return '第一次段考';if(exam.includes('第二次'))return '第二次段考';if(exam.includes('第三次'))return '第三次段考';return exam;}
+function examRound(exam){if(!exam)return '';if(exam.includes('會考'))return '會考';if(exam.includes('學測'))return '學測';if(exam.includes('分科測驗'))return '分科測驗';const mk=exam.includes('模擬')||exam.includes('模考');if(exam.includes('第一次'))return mk?'第一次模擬考':'第一次段考';if(exam.includes('第二次'))return mk?'第二次模擬考':'第二次段考';if(exam.includes('第三次'))return mk?'第三次模擬考':'第三次段考';if(exam.includes('第四次'))return mk?'第四次模擬考':'第四次段考';if(exam.includes('第五次'))return mk?'第五次模擬考':'第五次段考';return exam;}
 function makeProgressId(school, grade, year, round){
   if(round==='會考') return '會考|||'+(year||'');
   return [school||'', grade||'', year||'', round||''].join('|||');

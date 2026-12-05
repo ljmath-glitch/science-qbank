@@ -200,6 +200,7 @@
     .rv-edit label:not(.rv-flag){display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
     .rv-edit textarea,.rv-edit input:not([type=checkbox]){width:100%;box-sizing:border-box;border:1px solid #d8cfc2;border-radius:8px;padding:7px 9px;font-family:inherit;font-size:14px;line-height:1.6}
     .rv-edit textarea{min-height:120px;resize:vertical}
+    .rv-addbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px}.rv-miss{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:12.5px;color:var(--red);font-weight:700}
     .rv-handle,.rv-scrim,.rv-closeleft,.iv-openleft{display:none}
     @media(max-width:899px){
       .iv-body{grid-template-columns:1fr;height:auto}
@@ -1627,6 +1628,7 @@ main .btn-even .btn{width:100%;min-width:0;white-space:nowrap;padding:0 4px;min-
     if(!el)return;PIPE.sel=id;pipeRender();const d=el.querySelector('.step-detail');const b=el.querySelector('.toggle-detail');if(d&&!d.classList.contains('open')&&b)b.click();el.scrollIntoView({behavior:'smooth',block:'start'});el.style.transition='box-shadow .4s';el.style.boxShadow='0 0 0 3px rgba(133,1,3,.25)';setTimeout(()=>el.style.boxShadow='',1400)}
   async function pipeSaveExamPdfs(original,clean){
     const s=pipeStep(2),exam=(document.getElementById('examName').value||'').trim();
+    {const prev=window._pdfSaved||{};window._pdfSaved={exam,original:original||prev.original,clean:clean||prev.clean};}   // 匯入時若考卷名稱被校正，要用這份原稿／清稿補掛到最後名稱
     if(!exam){s.summary+='・未存題庫（沒有考試名稱）';pipeRender();return}
     const tag=(s.summary=s.summary+'・存入題庫中');pipeRender();
     try{
@@ -2099,6 +2101,36 @@ main .btn-even .btn{width:100%;min-width:0;white-space:nowrap;padding:0 4px;min-
       const base=(examName.value||D.items[0]?.exam||'題組').trim(),oldToNew=new Map();D.items.forEach(it=>{const no=parseInt(it.no,10);let gi=-1;parsed.forEach((g,i)=>{if(g.has(no))gi=i});const newGid=gi>=0?base+'-'+Math.min(...parsed[gi]):'';if(it.gid&&newGid&&!oldToNew.has(it.gid))oldToNew.set(it.gid,newGid);const row=D.rows[it.ri];while(row.length<=D.ix.gid)row.push('');row[D.ix.gid]=newGid});
       for(let i=1;i<D.rows.length;i++){const row=D.rows[i],type=String(row[D.ix.type]||'').trim(),old=String(row[D.ix.gid]||'').trim();if(type==='passage'&&oldToNew.has(old))row[D.ix.gid]=oldToNew.get(old)}
       questionCsv.value=_rowsToCsv(D.rows);try{inspectCsv()}catch(e){}RV.data=build();RV.groupRows=rvGroupsFromData(RV.data);RV.edit='';renderRight(true);setState('題組範圍已套用到匯入資料；尚未寫入題庫。')};
+    // ── 人工新增題目：OCR 跳題／漏題時，在審核頁補一題（寫進同一份題目資料，匯入時一起進題庫） ──
+    const rvIntNo=v=>/^\d+$/.test(String(v||'').trim())?parseInt(v,10):null;
+    function rvMissingNos(items){const have=new Set(items.map(it=>rvIntNo(it.no)).filter(n=>n!=null&&n>0&&n<=200));if(!have.size)return[];const max=Math.max(...have),out=[];for(let n=1;n<max;n++)if(!have.has(n))out.push(n);return out}
+    // 依題號找插入位置：排在「題號比它小的最後一題」後面；沒有就放最前面（回傳 null）
+    function rvAfterFor(items,n){let hit=null;items.forEach(it=>{const m=rvIntNo(it.no);if(m!=null&&m<n)hit=it.ri});return hit}
+    function rvNewRow(D,afterRi,no,q,ans){
+      const items=D.items,k=items.findIndex(it=>it.ri===afterRi),prev=k>=0?items[k]:null,next=items[k+1]||null,src=prev||next;
+      const r=D.header.map(()=>'');const col=(n,fb)=>{const i=D.header.findIndex(h=>(h||'').trim()===n);return i>=0?i:fb};
+      if(src){const from=D.rows[src.ri];[col('年度',0),col('來源學校',1),col('考試名稱',2),col('冊數',5),col('冊名',6),col('領域',7),col('大單元',8),col('子單元',9),D.ix.type].forEach(i=>{if(i>=0)r[i]=from[i]||''})}
+      const set=(i,v)=>{if(i>=0){while(r.length<=i)r.push('');r[i]=v}};
+      // 前後兩題是同一個題組：新題也屬於這一組
+      if(prev&&next&&prev.gid&&prev.gid===next.gid)set(D.ix.gid,prev.gid);
+      set(D.ix.no,no);set(D.ix.q,q);set(D.ix.ans,ans);set(D.ix.basis,'人工新增');
+      const at=prev?prev.ri+1:(next?next.ri:D.rows.length);D.rows.splice(at,0,r);return at}
+    function rvAddForm(){const d=RV.draft;return `<div class="rv-card rv-edit rv-new" id="rvNewCard"><div class="rv-head"><span class="rv-no">新增題目</span></div><label>題號</label><input id="rvNewNo" inputmode="numeric" value="${esc(d.no)}" oninput="_rvDraft('no',this.value)"><label>題目（含選項 (A)(B)(C)(D)；公式前後用錢字號包起來）</label><textarea id="rvNewQ" oninput="_rvDraft('q',this.value)">${esc(d.q)}</textarea><label>答案</label><input id="rvNewA" value="${esc(d.ans)}" oninput="_rvDraft('ans',this.value)"><div class="help">要附圖：先到左側清稿框選切圖，框上填同一個題號，就會自動掛到這題。</div><div class="rv-actions"><button type="button" class="btn" onclick="_rvEdit('')">取消</button><button type="button" class="btn primary" onclick="_rvSaveNew()">加入這一題</button></div></div>`}
+    function rvMissingBar(D){const miss=rvMissingNos(D.items);return '<div class="rv-addbar"><button type="button" class="btn" onclick="_rvAdd()">＋ 新增題目</button>'+(miss.length?'<span class="rv-miss">疑似跳題，缺第：'+miss.slice(0,40).map(n=>`<button type="button" class="rv-chip t-flag" onclick="_rvAdd(null,${n})">${n}</button>`).join('')+(miss.length>40?'…':'')+' 題（點題號補上）</span>':'')+'</div>'}
+    window._rvDraft=(k,v)=>{if(RV.draft)RV.draft[k]=v};
+    window._rvAdd=(afterRi,no)=>{const D=RV.data;if(!D)return;
+      if(no==null){const prev=D.items.find(it=>it.ri===afterRi),m=prev?rvIntNo(prev.no):null,miss=rvMissingNos(D.items);
+        const nums=D.items.map(it=>rvIntNo(it.no)).filter(n=>n!=null);no=m!=null?m+1:(miss[0]||(nums.length?Math.max(...nums):0)+1);
+        if(afterRi==null)afterRi=rvAfterFor(D.items,no)}
+      else if(afterRi==null)afterRi=rvAfterFor(D.items,no);
+      RV.draft={after:afterRi,no:String(no),no0:String(no),q:'',ans:''};RV.filter='all';RV.edit='new';renderRight(true);
+      const c=document.getElementById('rvNewCard');if(c){c.scrollIntoView({block:'center'});document.getElementById('rvNewQ').focus({preventScroll:true})}};
+    window._rvSaveNew=()=>{const D=RV.data,d=RV.draft;if(!D||!d)return;const no=d.no.trim(),q=d.q.trim();
+      if(!no){alert('請填題號');return}if(!q){alert('請填題目內容');return}
+      if(D.items.some(it=>String(it.no).trim()===no)&&!confirm('第 '+no+' 題已經存在，仍要再新增一題嗎？'))return;
+      // 沿用開表單時選的位置；題號改過就依新題號重新找位置
+      const after=no!==d.no0&&rvIntNo(no)!=null?rvAfterFor(D.items,rvIntNo(no)):d.after;rvNewRow(D,after,no,q,d.ans.trim());RV.draft=null;saveRows();try{renderCropCandidates()}catch(e){}setState('已新增第 '+no+' 題')};
+    window._rvRemove=k=>{const D=RV.data,it=D&&D.items[k];if(!it||it.basis!=='人工新增')return;if(!confirm('刪除人工新增的第 '+it.no+' 題？'))return;D.rows.splice(it.ri,1);saveRows();try{renderCropCandidates()}catch(e){}};
     const gattr=g=>`data-g="${esc(g)}"`;
     function renderRight(keepY){
       const box=document.getElementById('rvRight');if(!box)return;const y=box.scrollTop;const D=RV.data;
@@ -2107,7 +2139,10 @@ main .btn-even .btn{width:100%;min-width:0;white-space:nowrap;padding:0 4px;min-
       const chip=(k,l,n,t)=>`<button type="button" class="rv-chip${t?' t-'+t:''}${RV.filter===k?' on':''}" onclick="_rvFilter('${k}')">${l}<b>${n}</b></button>`;
       let h=rvGroupTool(D)+'<div class="rv-sum">'+chip('all','全部',D.items.length)+chip('bad','有問題',bad)+chip('待確認','待確認',cnt('待確認'),'flag')+chip('缺圖','缺圖',cnt('缺圖'),'img')+chip('沒有答案','沒有答案',cnt('沒有答案'),'ans')+chip('incomplete_options','選項不全',gateCnt('incomplete_options'),'err')+chip('qa-answer','答案異常',answerCnt,'ans')+(cnt('題號重複')+cnt('題目空白')+cnt('題組只有1題')?chip('題組只有1題','題組異常',cnt('題組只有1題'),'err'):'')+'</div>';
       if(D.loose.length)h+=`<div class="rv-card tone-err"><div class="rv-head"><span class="rv-no">對不到題號的圖</span><span class="rv-tag warn">${D.loose.length} 張</span></div><div class="help">在左邊清稿的框上把題號改對，就會自動放進對應題目。</div><div class="rv-imgs">${D.loose.map(im=>`<div class="rv-pg">框上的題號：${esc(im.no||'未填')}</div><img src="${im.src}" alt="">`).join('')}</div></div>`;
+      h+=rvMissingBar(D);
+      if(RV.edit==='new'&&RV.draft&&!D.items.some(it=>it.ri===RV.draft.after))h+=rvAddForm();
       const shownG=new Set();let n=0;
+      const tail=it=>{if(RV.edit==='new'&&RV.draft&&RV.draft.after===it.ri)h+=rvAddForm()};
       D.items.forEach((it,k)=>{if(!filterOk(it))return;n++;
         if(it.gid&&!shownG.has(it.gid)&&(D.passages[it.gid]||D.gImgs[it.gid])){shownG.add(it.gid);
           h+=RV.edit==='p:'+it.gid?`<div class="rv-card rv-edit"><div class="rv-head"><span class="rv-no">題組文章</span></div><textarea id="rvEditP">${esc(hideFig(D.passages[it.gid]||''))}</textarea><div class="rv-actions"><button type="button" class="btn" onclick="_rvEdit('')">取消</button><button type="button" class="btn primary" ${gattr(it.gid)} onclick="_rvSaveP(this.dataset.g)">儲存</button></div></div>`
@@ -2115,8 +2150,8 @@ main .btn-even .btn{width:100%;min-width:0;white-space:nowrap;padding:0 4px;min-
         const gateLabels=new Set(it.gateIssues.map(x=>x.label));
         const tags=(it.gid?'<span class="rv-tag grouped">題組編號：題組'+(D.groupIndex[it.gid]||'')+'（'+esc(it.gid)+'）</span>':'<span class="rv-tag ungrouped">題組編號：未加入</span>')+it.warns.filter(w=>w!=='待確認'&&!gateLabels.has(w)).map(w=>`<span class="rv-tag warn">${w}</span>`).join('')+it.gateIssues.map(x=>`<span class="rv-tag ${x.level==='block'?'block':'gate-warn'}" title="${esc(x.reason)}">${esc(x.label)}</span>`).join('');
         const flagBox=`<label class="rv-flag"><input type="checkbox" ${it.flag?'checked':''} onchange="_rvFlag(${k},this.checked)"> 待確認</label>`;
-        if(RV.edit==='q:'+k){h+=`<div class="rv-card rv-edit tone-${it.tone}"><div class="rv-head"><span class="rv-no">第 ${esc(it.no)} 題</span>${tags}${flagBox}</div>${it.basis?`<div class="help">系統備註：${esc(it.basis)}</div>`:''}<label>題目（含選項；公式用 $…$）</label><textarea id="rvEditQ">${esc(hideFig(it.q))}</textarea><label>答案</label><input id="rvEditA" value="${esc(it.ans)}"><div class="rv-actions"><button type="button" class="btn" onclick="_rvEdit('')">取消</button><button type="button" class="btn primary" onclick="_rvSaveQ(${k})">儲存</button></div></div>`;return}
-        h+=`<div class="rv-card tone-${it.tone}"><div class="rv-head"><span class="rv-no">第 ${esc(it.no)} 題</span>${tags}${flagBox}</div>${it.basis&&it.warns.length?`<div class="help" style="margin-bottom:4px">系統備註：${esc(it.basis)}</div>`:''}<div class="rv-q">${fmt(hideFig(it.q))}</div><div class="rv-imgs">${it.imgs.map(im=>`<img src="${im.src}" alt="">`).join('')}</div><div class="rv-ans">答案：${it.ans?esc(it.ans):'（空白）'}</div><div class="rv-actions"><button type="button" class="btn" onclick="_rvOpenEdit(${k})">修改</button></div></div>`});
+        if(RV.edit==='q:'+k){h+=`<div class="rv-card rv-edit tone-${it.tone}"><div class="rv-head"><span class="rv-no">第 ${esc(it.no)} 題</span>${tags}${flagBox}</div>${it.basis?`<div class="help">系統備註：${esc(it.basis)}</div>`:''}<label>題目（含選項；公式用 $…$）</label><textarea id="rvEditQ">${esc(hideFig(it.q))}</textarea><label>答案</label><input id="rvEditA" value="${esc(it.ans)}"><div class="rv-actions"><button type="button" class="btn" onclick="_rvEdit('')">取消</button><button type="button" class="btn primary" onclick="_rvSaveQ(${k})">儲存</button></div></div>`;tail(it);return}
+        h+=`<div class="rv-card tone-${it.tone}"><div class="rv-head"><span class="rv-no">第 ${esc(it.no)} 題</span>${tags}${flagBox}</div>${it.basis&&it.warns.length?`<div class="help" style="margin-bottom:4px">系統備註：${esc(it.basis)}</div>`:''}<div class="rv-q">${fmt(hideFig(it.q))}</div><div class="rv-imgs">${it.imgs.map(im=>`<img src="${im.src}" alt="">`).join('')}</div><div class="rv-ans">答案：${it.ans?esc(it.ans):'（空白）'}</div><div class="rv-actions"><button type="button" class="btn" onclick="_rvAdd(${it.ri})">＋ 在此題後新增</button>${it.basis==='人工新增'?`<button type="button" class="btn" onclick="_rvRemove(${k})">刪除</button>`:''}<button type="button" class="btn" onclick="_rvOpenEdit(${k})">修改</button></div></div>`;tail(it)});
       if(!n)h+='<div class="status">這個分類目前沒有題目。</div>';
       box.innerHTML=h;rvMath(box);if(keepY)box.scrollTop=y;
       setSum(`共 ${D.items.length} 題・${bad?bad+' 題要注意':'沒有發現問題'}・圖 ${(typeof cropCandidates!=='undefined'?cropCandidates.filter(c=>!c.skip).length:0)} 張`);
@@ -2187,7 +2222,7 @@ main .btn-even .btn{width:100%;min-width:0;white-space:nowrap;padding:0 4px;min-
         <div class="iv-body"><div class="iv-left" id="ivLeft"><div class="rv-ltools"><div class="rv-seg" id="ivTool"><button type="button" data-tool="crop" class="on" onclick="_rvTool('crop')">框選切圖</button><button type="button" data-tool="hand" onclick="_rvTool('hand')">手掌移動</button></div><button type="button" class="btn" onclick="_rvZoom(-1)">縮小</button><button type="button" class="btn" onclick="_rvZoom(1)">放大</button><button type="button" class="btn" onclick="_rvZoom(0)">還原</button><button type="button" class="btn" onclick="_rvAutoCrop()">重新自動切圖</button><button type="button" class="btn rv-closeleft" onclick="_rvLeft(false)">收起</button><span class="help" id="ivToolHint">框選切圖：在清稿上拖曳畫框，放開後輸入題號；框上可改題號、單題／題組、略過、刪除。放大後按「手掌移動」拖曳頁面（按住空白鍵也可暫時移動）。</span></div><div id="ivCropSlot"></div><div id="ivOrig" hidden></div></div>
         <div class="iv-split" id="ivSplit" title="拖拉調整左右寬度（雙擊還原）" role="separator" aria-orientation="vertical"></div>
         <div class="iv-right" id="rvRight"></div></div>
-        <div class="iv-foot"><div class="btn-even"><button type="button" class="btn primary" id="ivImportBtn" onclick="oneClickImport()">檢查完成，一鍵匯入題庫</button></div><div class="status" id="ivState"></div></div>
+        <div class="iv-foot"><div class="btn-even"><button type="button" class="btn primary" id="ivImportBtn" onclick="oneClickImport({verified:true})" title="我已經人工檢查過：匯入後不再標待確認，也不再顯示缺圖、選項等系統提示">✅ 確認無誤，匯入題庫</button><button type="button" class="btn" id="ivImportTmpBtn" onclick="oneClickImport()" title="先匯入、之後再修：有問題的題目會標成待確認">先匯入（保留待確認）</button></div><div class="status" id="ivState"></div></div>
         <div class="rv-scrim" onclick="_rvLeft(false)"></div><button type="button" class="rv-handle" onclick="_rvLeft(true)" aria-label="打開清稿"><span>清</span><span>稿</span></button></div>`;
       try{_rvSplitRestore()}catch(e){}
       try{const v=document.getElementById('ivWrap');new IntersectionObserver(es=>es.forEach(e=>v.classList.toggle('inview',e.isIntersecting&&document.getElementById('ivPane').classList.contains('on')))).observe(v.querySelector('.iv-body'))}catch(e){}
@@ -2348,32 +2383,51 @@ main .btn-even .btn{width:100%;min-width:0;white-space:nowrap;padding:0 4px;min-
     const _ic=window.inspectCsv;window.inspectCsv=function(...a){try{const v=questionCsv.value,f=fixOcrChars(v);if(f!==v)questionCsv.value=f}catch(e){}const r=_ic.apply(this,a);try{if(AK_TEACHER_PENDING&&(questionCsv.value||'').trim())applyTeacherFromOcr()}catch(e){}try{if(AK_PENDING&&(questionCsv.value||'').trim()){const m=AK_PENDING;AK_PENDING=null;setTimeout(()=>applyAnswerKey(m),0)}}catch(e){}try{if(pipeStep(4).state==='done'&&(questionCsv.value||'').trim())autoReviewNext()}catch(e){}return r};
     const _pr=window.pipeReset;if(typeof _pr==='function')window.pipeReset=function(...a){smFired=false;return _pr.apply(this,a)};
     // 一鍵匯入：題目（題庫匯入程式）→ 圖（批次貼圖）
-    window.oneClickImport=async function(){
-      const csv=(questionCsv.value||'').trim();if(!csv){alert('還沒有題目資料。');return}
+    // 匯入後確認原稿／清稿掛在「最後匯入的考卷名稱」下（OCR 時的名稱常是檔名，校正後就對不上了）
+    async function syncExamPdfsToFinal(finalExam){
+      if(!finalExam)return '';
+      try{
+        const w=promptSource.contentWindow,S=window._pdfSaved||{};
+        const alias=await waitForPromptBuilder('aliasExamPdfs');
+        if(await alias.call(w,S.exam,finalExam))return '原稿已對應';
+        if(S.original){const save=await waitForPromptBuilder('saveExamPdfPair');await save.call(w,finalExam,S.original,S.clean);return '原稿已上傳'}
+        return '沒有原稿可上傳';
+      }catch(e){console.error('原稿對應失敗',e);return '原稿對應失敗：'+((e&&e.message)||e)}
+    }
+    window.oneClickImport=async function(opts){
+      const verified=!!(opts&&opts.verified);
+      let csv=(questionCsv.value||'').trim();if(!csv){alert('還沒有題目資料。');return}
       if(!examName.value.trim()){alert('找不到考卷名稱，請到「確認考卷名稱」分頁填寫。');openReviewStep(1);return}
       const D=RV.data||build();const bad=D?D.items.filter(it=>it.warns.length&&!it.warns.every(w=>w==='待確認')).length:0;
-      if(bad&&!confirm(`還有 ${bad} 題有缺圖、沒答案或題號問題。\n要先照現況匯入嗎？（這些題目在題庫會標成待確認，之後可再修）`))return;
-      const btn=document.getElementById('ivImportBtn');btn.disabled=true;
+      if(verified){if(!confirm(`確認這份考卷已經人工檢查完成嗎？${bad?`\n\n目前仍有 ${bad} 題顯示缺圖、沒答案或題號問題，`:'\n\n'}匯入後這些題目一律視為「人工確認無誤」：不會標待確認，也不再顯示系統檢查提示。\n（如果想先匯入、之後再修，請按「先匯入（保留待確認）」）`))return;
+        // 每一題的「判斷依據」加上 [已確認]、「待確認」清空；題庫匯入程式看到 [已確認] 就不會再自動標待確認
+        try{const rows=parseCSV(csv);if(rows.length>1){const hd=rows[0].map(x=>String(x||'').trim());const bi=hd.indexOf('判斷依據')>=0?hd.indexOf('判斷依據'):17,fi=hd.indexOf('待確認')>=0?hd.indexOf('待確認'):18;
+          for(let i=1;i<rows.length;i++){const row=rows[i];while(row.length<=Math.max(bi,fi))row.push('');const old=String(row[bi]||'').trim().replace(/^\[回報\]\s*/,'');row[bi]=old&&!/^\[已確認\]/.test(old)?'[已確認] '+old:(old||'[已確認]');row[fi]='';}
+          csv=_rowsToCsv(rows);}}catch(e){console.error('標記確認失敗',e)}
+      }else if(bad&&!confirm(`還有 ${bad} 題有缺圖、沒答案或題號問題。\n要先照現況匯入嗎？（這些題目在題庫會標成待確認，之後可再修）`))return;
+      const btn=document.getElementById('ivImportBtn'),btn2=document.getElementById('ivImportTmpBtn');btn.disabled=true;if(btn2)btn2.disabled=true;
       try{
         const w=promptSource.contentWindow;await waitForPromptBuilder('doImport');
         if(!w.csvArea)throw new Error('題庫匯入程式尚未載入完成，請稍候再按一次');
         setState('正在匯入題目…');let loaded=false;const _ld=w.load;w.load=async function(...a){loaded=true;return _ld.apply(this,a)};
-        let importResult=null;try{w.csvArea.value=csv;importResult=await w.doImport()}finally{w.load=_ld}
+        let importResult=null;try{w.csvArea.value=csv;const sourceText=(typeof ocrAllMarkdown==='function'?ocrAllMarkdown():'')||'';w._importSourceText=sourceText.trim();const sourceBox=w.document.getElementById('importSourceText');if(sourceBox)sourceBox.value=w._importSourceText;importResult=await w.doImport()}finally{w.load=_ld}
         if(!loaded){setState('題目沒有匯入（已取消或發生錯誤）。');return}
-        const imgs=cropCandidates.filter(x=>!x.skip);let note='';
+        const _finalExam=(importResult&&Array.isArray(importResult.exams)&&importResult.exams.length===1)?importResult.exams[0]:examName.value.trim();
+        const _pdfNote=await syncExamPdfsToFinal(_finalExam);
+        const imgs=cropCandidates.filter(x=>!x.skip);let note=_pdfNote?'・'+_pdfNote:'';
         if(imgs.length){setState('題目已匯入，正在貼入 '+imgs.length+' 張圖…');
           const importer=await waitForPromptBuilder('importBatchHandoffImages');
           const renumbered=new Map((importResult&&importResult.renumbered||[]).map(x=>[x.ri,Number(x.newNo)]));
-          const r=await importer({dialogDoc:document,exam:examName.value,images:imgs.map(x=>({src:x.src,filename:x.filename,qno:renumbered.has(x._reviewRi)?renumbered.get(x._reviewRi):x.qno,scope:x.scope||'single',needs_review:x.verdict!=='pass'}))});
+          const justImported=(importResult&&Array.isArray(importResult.exams)&&importResult.exams.length===1)?importResult.exams[0]:'';const r=await importer({dialogDoc:document,exam:justImported||examName.value,images:imgs.map(x=>({src:x.src,filename:x.filename,qno:renumbered.has(x._reviewRi)?renumbered.get(x._reviewRi):x.qno,scope:x.scope||'single',needs_review:x.verdict!=='pass'}))});
           const bits=[];if(r&&r.unmatchedQnos&&r.unmatchedQnos.length)bits.push('找不到第 '+r.unmatchedQnos.join('、')+' 題');if(r&&r.noPassageQnos&&r.noPassageQnos.length)bits.push('第 '+r.noPassageQnos.join('、')+' 題沒有題組文章可貼');if(r&&r.unknownQno)bits.push(r.unknownQno+' 張圖片沒有題號');if(r&&r.failed)bits.push((r.failedQnos&&r.failedQnos.length?'第 '+r.failedQnos.join('、')+' 題的 ':'')+r.failed+' 張圖片上傳或驗證失敗');
           if(r&&r.cancelled){setState('題目已匯入；有 '+r.existingCount+' 題已經有圖片，你選擇取消，圖片沒有貼入。');try{pipeFail(5,'已取消貼圖')}catch(e){}return}
         const complete=r&&r.done===imgs.length&&!r.failed&&!r.unmatched;
-          note=complete?'，圖片已全部貼入':'（圖片未全部匯入：'+(bits.join('；')||(r&&r.done||0)+'／'+imgs.length+' 張成功')+'）';}
+          note=(_pdfNote?'・'+_pdfNote:'')+(complete?'，圖片已全部貼入':'（圖片未全部匯入：'+(bits.join('；')||(r&&r.done||0)+'／'+imgs.length+' 張成功')+'）');}
         const imageIncomplete=imgs.length&&!/圖片已全部貼入/.test(note);
         setState((imageIncomplete?'題目已匯入，但有圖片缺失':'匯入完成')+note+'。');try{if(imageIncomplete)pipeFail(5,note);else pipeDone(5,imgs.length+' 張圖已貼入');pipeDone(6,imageIncomplete?'題目已匯入，圖片需重試':'已匯入題庫')}catch(e){}
         if(confirm((imageIncomplete?'題目已匯入，但有圖片缺失':'匯入完成')+note+'。\n'+(imageIncomplete?'請先保留本頁並重試缺失圖片；仍要前往題庫查看嗎？':'要前往題庫查看這份考卷嗎？')))finishRawWorkflow();
       }catch(e){setState('匯入失敗：'+(e.message||e))}
-      finally{btn.disabled=false}
+      finally{btn.disabled=false;if(btn2)btn2.disabled=false}
     };
   })();
 </script>
