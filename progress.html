@@ -73,7 +73,7 @@ th.sort-header:hover{background:#e5ddd0}
 .audit-cell{min-width:230px}.audit-bar{display:flex;height:10px;border-radius:8px;overflow:hidden;background:#ece8df;margin:5px 0}.audit-bar span{min-width:2px}.audit-copy{font-size:11px;line-height:1.5;color:var(--muted)}.audit-copy b{color:var(--text)}
 .review-btn,.review-actions button{font:600 12px var(--ui-font);border:1px solid var(--line);border-radius:6px;background:#fff;padding:5px 8px;cursor:pointer;color:var(--text)}.review-btn:hover,.review-actions button:hover{border-color:var(--primary);color:var(--primary)}
 .review-row td{background:#fffdf9;padding:14px}.review-panel{max-width:100%;overflow:hidden}.review-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:9px}.review-info{font-size:12px;color:var(--muted)}.review-actions{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.review-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}.review-table{min-width:760px;width:100%;font-size:12px;box-shadow:none}.review-table th{position:static;padding:7px}.review-table td{padding:7px;border-bottom:1px solid var(--line);background:#fff}.review-table .changed{background:#fff1df;color:#9a5200;font-weight:700}.review-table .same{color:var(--muted)}.review-table .bad{color:var(--red);font-weight:700}.review-summary{max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.review-status{font-size:12px;margin:8px 0;color:var(--muted)}
-.ai-link{font-size:11px;white-space:nowrap}.import-box{width:100%;min-height:70px;padding:7px;font:12px ui-monospace,monospace;border:1px solid var(--line);border-radius:6px}.issue-copy{font-size:11px;line-height:1.45;color:#8a5200;max-width:260px}.ai-view{max-width:1100px;margin:0 auto;padding:22px;font:15px/1.55 ui-monospace,"Noto Sans TC",monospace;background:#fff;color:#111}.ai-view h1{font:700 22px var(--ui-font);margin-bottom:5px}.ai-view .ai-actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.ai-view button{padding:7px 10px;border:1px solid #777;border-radius:5px;background:#fff;cursor:pointer}.ai-question{border:1px solid #aaa;border-radius:6px;margin:16px 0;padding:14px;white-space:pre-wrap}.ai-question h2{font:700 17px var(--ui-font);margin:0 0 10px}.ai-field{margin:3px 0}.ai-field b{font-family:var(--ui-font)}.ai-meta{color:#444;margin:8px 0}.ai-json{display:none}.ai-empty{padding:30px;border:1px solid #aaa}
+.verify-btn{margin-top:6px;font:600 12px var(--ui-font);border:1px solid #2e7d32;border-radius:6px;background:#f0fbf5;color:#1b5e20;padding:4px 10px;cursor:pointer}.verify-btn:hover{background:#dff5e8}.ai-link{font-size:11px;white-space:nowrap}.import-box{width:100%;min-height:70px;padding:7px;font:12px ui-monospace,monospace;border:1px solid var(--line);border-radius:6px}.issue-copy{font-size:11px;line-height:1.45;color:#8a5200;max-width:260px}.ai-view{max-width:1100px;margin:0 auto;padding:22px;font:15px/1.55 ui-monospace,"Noto Sans TC",monospace;background:#fff;color:#111}.ai-view h1{font:700 22px var(--ui-font);margin-bottom:5px}.ai-view .ai-actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.ai-view button{padding:7px 10px;border:1px solid #777;border-radius:5px;background:#fff;cursor:pointer}.ai-question{border:1px solid #aaa;border-radius:6px;margin:16px 0;padding:14px;white-space:pre-wrap}.ai-question h2{font:700 17px var(--ui-font);margin:0 0 10px}.ai-field{margin:3px 0}.ai-field b{font-family:var(--ui-font)}.ai-meta{color:#444;margin:8px 0}.ai-json{display:none}.ai-empty{padding:30px;border:1px solid #aaa}
 /* ── 手機版：表格轉卡片，避免橫向捲動 ── */
 @media(max-width:600px){
   .wrap{padding:0 14px}
@@ -143,7 +143,6 @@ th.sort-header:hover{background:#e5ddd0}
             <th class="left sort-header" onclick="sortBy('displayName')">考卷名稱 ↕</th>
             <th>題數</th>
             <th style="min-width:240px">審核</th>
-            <th>AI 修正</th>
             <th title="題幹與公式：照原卷逐題對過文字、單位、上下標、公式">題幹</th>
             <th title="答案：已對照原廠答案卷">答案</th>
             <th title="圖片：切完整、綁對題號與選項、圖號與題目文字相符">圖片</th>
@@ -156,7 +155,7 @@ th.sort-header:hover{background:#e5ddd0}
           </tr>
         </thead>
         <tbody id="tbody">
-          <tr><td colspan="14" class="loading">載入中…</td></tr>
+          <tr><td colspan="13" class="loading">載入中…</td></tr>
         </tbody>
       </table>
     </div>
@@ -352,7 +351,7 @@ function showCheer(rate){
 // ── 載入所有題目清單 ──────────────────────────────
 async function loadAll(){
   _cheerPending=true;
-  document.getElementById('tbody').innerHTML = '<tr><td colspan="14" class="loading">載入中…</td></tr>';
+  document.getElementById('tbody').innerHTML = '<tr><td colspan="13" class="loading">載入中…</td></tr>';
   document.getElementById('emptyMsg').style.display = 'none';
 
   if(!demoMode){
@@ -364,7 +363,7 @@ async function loadAll(){
     allQs=demoQuestions();
   } else {
     const COLS='id,year,school,exam,book,book_name,field,unit,sub,kp,step,mem,con,flag,basis,no,summary,q,ans,sol,type,chart,imgs,group_id';
-    const fail=e=>{document.getElementById('tbody').innerHTML='<tr><td colspan="14" class="loading">讀取題庫失敗：'+esc(e.message||String(e))+'</td></tr>';};
+    const fail=e=>{document.getElementById('tbody').innerHTML='<tr><td colspan="13" class="loading">讀取題庫失敗：'+esc(e.message||String(e))+'</td></tr>';};
     const cnt=await sb.from('questions').select('id',{count:'exact',head:true});
     if(cnt.error){fail(cnt.error);return;}
     const pages=Math.max(1,Math.ceil((cnt.count||0)/1000));
@@ -507,15 +506,15 @@ function render(){
       : `<span class="link-btn-ph"></span>`;
     const countCell = ex.count===null ? '<span style="color:#bbb">—</span>' : `<span class="count-badge">${ex.count}</span>`;
     const aiHref=`progress.html?ai=1&exam=${encodeURIComponent(shownName)}${demoMode?'&demo=1':''}`;
-    const audit=ProgressReview.auditQuestions(reviewQuestions[id]||[],q=>QAGate.checkFields({題目:q.q||'',答案:q.ans||'',題型:q.type||'',圖表類型:q.chart||''},{hasImage:Array.isArray(q.imgs)&&q.imgs.length>0}));
+    const audit=ProgressReview.auditQuestions(reviewQuestions[id]||[],q=>QAGate.isVerified(q)?[]:QAGate.checkFields({題目:q.q||'',答案:q.ans||'',題型:q.type||'',圖表類型:q.chart||''},{hasImage:Array.isArray(q.imgs)&&q.imgs.length>0}));
     auditById[id]=audit;
-    const auditCell=renderAudit(audit);
+    const needVerify=audit.missingImage||audit.incompleteOptions||audit.missingAnswer||audit.flagged;
+    const auditCell=renderAudit(audit)+(needVerify?`<br><button class="verify-btn" title="我已人工檢查完這份考卷：取消待確認、不再顯示缺圖／選項／答案提示，考卷即可使用" onclick="verifyExam('${esc(id)}','${esc(shownName)}')">✅ 檢查完成</button>`:'');
     const state=reviewState[id]||{};
     return `<tr style="${rowStyle}">
       <td class="pg-name"><div class="pg-name-inner">${delBtn}${linkBtn}<input class="name-inp-cell" value="${esc(shownName)}" onblur="updateName('${esc(id)}',this.value)"></div></td>
       <td class="center" data-label="題數">${countCell}</td>
       <td class="audit-cell" data-label="審核">${auditCell}</td>
-      <td class="center" data-label="AI 修正"><button class="review-btn" onclick="toggleReview('${esc(id)}')">${state.open?'收合清單':'展開清單'}</button><br><a class="ai-link" target="_blank" href="${aiHref}">AI 助手視圖</a></td>
       <td class="chk-cell" data-label="題幹"><input type="checkbox" title="題幹" ${p.verified_questions?'checked':''} onchange="toggle('${esc(id)}','verified_questions',this.checked)"></td>
       <td class="chk-cell" data-label="答案"><input type="checkbox" title="答案" ${p.ans_ok?'checked':''} onchange="toggle('${esc(id)}','ans_ok',this.checked)"></td>
       <td class="chk-cell" data-label="圖片"><input type="checkbox" title="圖片" ${p.has_images?'checked':''} onchange="toggle('${esc(id)}','has_images',this.checked)"></td>
@@ -525,7 +524,7 @@ function render(){
       <td class="chk-cell" data-label="其他"><input type="checkbox" title="其他" ${p.other_ok?'checked':''} onchange="toggle('${esc(id)}','other_ok',this.checked)"></td>
       <td data-label="備註"><input class="note-inp" value="${esc(p.notes||'')}" placeholder="備註…" onblur="updateNote('${esc(id)}',this.value)"></td>
       <td class="ts-cell" data-label="最後更新">${p.updated_by ? '<b>'+esc(p.updated_by)+'</b><br>' : ''}${fmtTime(p.updated_at)}</td>
-    </tr>${state.open?`<tr class="review-row"><td colspan="14">${renderReviewPanel(id,shownName)}</td></tr>`:''}`;
+    </tr>`;
   }).join('');
 }
 
@@ -612,6 +611,18 @@ async function deleteManual(name){
   });
 }
 
+async function verifyExam(id,name){
+  const qs=reviewQuestions[id]||[];
+  if(!qs.length){alert('找不到這份考卷的題目。');return;}
+  if(demoMode){alert('示範模式不會儲存變更。');return;}
+  const pending=qs.filter(q=>!QAGate.isVerified(q)&&(q.flag||QAGate.checkFields({題目:q.q||'',答案:q.ans||'',題型:q.type||'',圖表類型:q.chart||''},{hasImage:Array.isArray(q.imgs)&&q.imgs.length>0}).length)).length;
+  if(!confirm('「'+name+'」共 '+qs.length+' 題，其中 '+pending+' 題有待確認或系統檢查提示。\n\n按確定後會把這份考卷標成「人工確認無誤」：\n・取消所有「待確認」\n・不再顯示缺圖、選項、答案等檢查提示\n・考卷即可正常使用\n\n確定這份考卷已檢查完成嗎？'))return;
+  let ok=0,fail=0,i=0;
+  const worker=async()=>{while(i<qs.length){const q=qs[i++];const basis=QAGate.verifiedBasis(q.basis);const {error}=await sb.from('questions').update({flag:false,basis,updated_at:new Date().toISOString()}).eq('id',q.id);if(error){fail++;console.error(error);}else{ok++;q.flag=false;q.basis=basis;}}};
+  await Promise.all(Array.from({length:Math.min(6,qs.length)},worker));
+  render();
+  alert(fail?'完成 '+ok+' 題，另有 '+fail+' 題更新失敗，請稍後再按一次。':'已標記 '+ok+' 題為人工確認無誤。');
+}
 function renderAudit(a){
   const parts=[['缺圖',a.missingImage,'#c0392b'],['選項',a.incompleteOptions,'#e67e22'],['缺答案',a.missingAnswer,'#d35400'],['分類',a.missingCategory,'#8e44ad'],['難度',a.missingDifficulty,'#2980b9'],['待確認',a.flagged,'#7f8c8d']].filter(x=>x[1]);
   const bad=parts.reduce((n,x)=>n+x[1],0), total=Math.max(a.total,1);
