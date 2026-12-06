@@ -301,31 +301,65 @@ function loadName(){ document.getElementById('userName').value = localStorage.ge
 // ── 進度資料讀寫（存在 syllabus_doc id=2 的 content 欄） ──
 async function loadProgress(){
   if(demoMode) return {};
+  try{ return await loadProgressStrict(); }catch(e){ return {}; }
+}
+// 嚴格版：讀取失敗就丟錯誤，絕不拿空物件去覆蓋雲端（避免勾選被清掉）
+async function loadProgressStrict(){
   const {data, error} = await sb.from('syllabus_doc').select('content').eq('id', PROGRESS_ROW_ID).maybeSingle();
-  if(error || !data) return {};
-  try { return JSON.parse(data.content || '{}'); } catch(e){ return {}; }
+  if(error) throw error;
+  if(!data) return {};
+  return JSON.parse(data.content || '{}');
 }
 
 async function saveProgress(){
-  if(demoMode) return;
+  if(demoMode) return true;
   const {error} = await sb.from('syllabus_doc').upsert({id: PROGRESS_ROW_ID, content: JSON.stringify(progressMap)});
-  if(error) alert('儲存失敗：' + error.message);
+  if(error){ console.warn('儲存失敗', error); return false; }
+  return true;
 }
 
 function showSaving(show){
   document.getElementById('savingInd').classList.toggle('show', show);
 }
 
-// fetch 最新版本 → 合併本地變更 → 存回（避免覆蓋他人勾選）
+// 勾選流程：先在畫面上立刻生效 → 排進佇列 → 單一工作迴圈依序「讀最新 → 套用待存變更 → 存回」。
+// 一次只有一個存檔在跑，連續快速勾選不會互相覆蓋；即時同步／重新整理進來的舊資料也會重新疊上尚未存好的變更。
+let opQueue = [], inflightOps = [], flushing = false;
+function reapplyPending(){ [...inflightOps, ...opQueue].forEach(f=>f()); }
 async function mergeAndSave(changeFn){
   if(demoMode){ alert('示範模式不會儲存變更。'); return; }
-  showSaving(true);
-  const latest = await loadProgress();
-  progressMap = {...latest};
+  opQueue.push(changeFn);
   changeFn();
   render();
-  await saveProgress();
+  showSaving(true);
+  if(!flushing) await flushOps();
+}
+async function flushOps(){
+  flushing = true;
+  let fails = 0;
+  while(opQueue.length){
+    inflightOps = opQueue.splice(0);
+    try{
+      const latest = await loadProgressStrict();
+      progressMap = {...latest};
+      inflightOps.forEach(f=>f());
+      if(!(await saveProgress())) throw new Error('save');
+      inflightOps = [];
+      fails = 0;
+    }catch(e){
+      opQueue = [...inflightOps, ...opQueue];
+      inflightOps = [];
+      if(++fails >= 3){
+        alert('儲存失敗，請檢查網路後重新整理（剛才的勾選尚未存到雲端）。');
+        break;
+      }
+      await new Promise(r=>setTimeout(r, 800*fails));
+    }
+  }
+  flushing = false;
   showSaving(false);
+  if(opQueue.length) opQueue = [];
+  render();
 }
 
 // ── 依完成率跳一句加油的話（每次重整換一句） ──────────────
@@ -409,6 +443,7 @@ async function loadAll(){
   });
 
   progressMap = await loadProgress();
+  reapplyPending();
   if(aiMode){renderAiAssistantView();return;}
   // 九年級理化／地科原本各一列、各有進度：合併後的那一列若還沒有進度，沿用原本理化（其次地科）那列，避免勾選全部歸零
   const carry=[];
@@ -736,6 +771,7 @@ sb.channel('progress-sync')
     try {
       const newMap = JSON.parse(payload.new.content || '{}');
       progressMap = newMap;
+      reapplyPending();
       render();
     } catch(e){}
   })
