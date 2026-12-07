@@ -19,15 +19,18 @@ header{background:#fffefb;color:var(--text);padding:12px 0;border-bottom:1px sol
 header .wrap{display:flex;align-items:center;gap:10px}.brand-head{display:flex;align-items:center;gap:12px;flex:1}.brand-logo{height:36px;width:36px;object-fit:contain;flex:none;padding-right:12px;box-sizing:content-box;border-right:1px solid #dfe3e9}.brand-copy h1{font-size:18px;font-weight:800;letter-spacing:.5px}.brand-copy .sub{font-size:11px;color:var(--muted);letter-spacing:1px;margin-top:1px}
 .hbtn{padding:6px 13px;border:1px solid var(--line);border-radius:8px;font-size:13px;cursor:pointer;background:#fff;color:var(--text);font-family:inherit;text-decoration:none;display:inline-block;transition:.15s}.hbtn.home-icon,.hbtn.qbank-icon{width:30px;height:30px;padding:0;display:grid;place-items:center;border:none;background:transparent}.hbtn.home-icon svg,.hbtn.qbank-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .hbtn:hover{border-color:var(--primary);color:var(--primary)}
-.toolbar{background:#fff;border-bottom:1px solid var(--line);padding:5px 0;position:sticky;top:0;z-index:10;box-shadow:0 1px 4px rgba(0,0,0,.06)}
-.toolbar .wrap{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
+.toolbar{background:#fff;border-bottom:1px solid var(--line);padding:6px 0 7px;position:sticky;top:0;z-index:10;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.toolbar .wrap{display:flex;align-items:center;gap:5px 12px;flex-wrap:wrap}
 .toolbar label{font-size:13px;font-weight:600;white-space:nowrap}
-.exam-tabs{display:flex;gap:4px;flex-wrap:wrap;align-items:center;padding:0}
-.exam-tab{padding:2px 9px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--muted);font:600 11.5px var(--ui-font);cursor:pointer;transition:.15s}
+.exam-tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex-basis:100%;padding:0}
+.exam-tabs.inline{flex-basis:auto;margin-right:14px}
+.toolbar.collapsed .exam-tabs{display:none}
+.filter-toggle{padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--muted);font:600 12px var(--ui-font);cursor:pointer}.filter-toggle:hover{border-color:var(--primary);color:var(--primary)}
+.exam-tab{padding:3px 13px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--muted);font:600 12px var(--ui-font);cursor:pointer;transition:.15s}
 .exam-tab:hover{border-color:var(--primary);color:var(--primary)}
 .exam-tab.active{border-color:var(--primary);background:var(--primary);color:#fff}
 .exam-tab .tab-count{margin-left:4px;opacity:.8}
-.exam-search{display:flex;align-items:center;gap:6px;flex:1 1 220px;padding:0}.exam-search input{flex:1;min-width:0;max-width:320px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:#fff;font:400 13px var(--ui-font);outline:none}.exam-search input:focus{border-color:var(--primary)}
+.exam-search{display:flex;align-items:center;gap:6px;flex:1 1 220px;padding:0}.exam-search input{flex:1;min-width:0;max-width:360px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:#fff;font:400 13px var(--ui-font);outline:none}.exam-search input:focus{border-color:var(--primary)}
 .tab-label{display:inline-flex;align-items:center;font:700 11px var(--ui-font);color:var(--muted);margin-right:2px}
 .name-inp{padding:3px 8px;border:1px solid var(--line);border-radius:7px;font-size:13px;font-family:inherit;width:140px}
 .stat{font-size:12px;color:var(--muted);margin-left:auto}
@@ -57,7 +60,7 @@ input[type=checkbox]{width:18px;height:18px;cursor:pointer;accent-color:var(--gr
 th.sort-header{cursor:pointer;user-select:none}
 th.sort-header:hover{background:#e5ddd0}
 th.sort-header.sorted{background:#ead9c6;color:var(--primary)}
-th .sa{font-style:normal;font-size:10px;opacity:.6;white-space:pre}th.sorted .sa{opacity:1}
+th .sa{font-style:normal;font-size:10px;opacity:0;white-space:pre}th.sort-header:hover .sa{opacity:.6}th.sorted .sa{opacity:1}
 .name-inp-cell{width:100%;padding:4px 8px;border:1px solid transparent;border-radius:5px;font-size:13px;font-family:inherit;background:transparent;color:var(--text);min-width:290px}
 .pg-name-inner{display:flex;align-items:center;gap:4px}
 .name-inp-cell:hover{border-color:var(--line)}
@@ -108,7 +111,7 @@ th .sa{font-style:normal;font-size:10px;opacity:.6;white-space:pre}th.sorted .sa
   .ts-cell b{font-weight:700}
   .review-row td{display:block}.review-row td:before{display:none}.audit-cell{align-items:flex-start!important;flex-direction:column}.review-table-wrap{max-width:100%}
 }
-  thead th small{display:block;font-weight:500;font-size:10.5px;color:var(--muted);margin-top:2px}
+  thead th small{display:inline;font-weight:500;font-size:10px;color:var(--muted);margin-left:3px}
 </style>
 </head>
 <body>
@@ -125,12 +128,14 @@ th .sa{font-style:normal;font-size:10px;opacity:.6;white-space:pre}th.sorted .sa
   <div class="wrap">
     <label>更新者：</label>
     <input class="name-inp" id="userName" placeholder="請填您的姓名" oninput="saveName()">
+    <div class="exam-search"><label class="tab-label" for="examSearch">搜尋</label><input id="examSearch" type="search" placeholder="搜尋學校、年度、科目…（空格＝多關鍵字）" oninput="setKeyword(this.value)" onkeydown="if(event.key==='Enter')setKeyword(this.value,true)" onsearch="setKeyword(this.value,true)" onchange="setKeyword(this.value,true)" oncompositionend="setKeyword(this.value,true)"></div>
+    <button type="button" class="filter-toggle" id="filterToggle" onclick="toggleFilters()" title="收合／展開篩選列">篩選 ▾</button>
     <span class="saving-indicator" id="savingInd">儲存中…</span>
     <div class="stat" id="statLine"></div>
     <div class="exam-tabs" id="examTabs" aria-label="考卷種類篩選"></div>
     <div class="exam-tabs" id="gradeTabs" aria-label="年級篩選"></div>
-    <div class="exam-tabs" id="roundTabs" aria-label="段考次篩選"></div>
-    <div class="exam-search"><label class="tab-label" for="examSearch">搜尋</label><input id="examSearch" type="search" placeholder="搜尋學校、年度、科目…（空格＝多關鍵字）" oninput="setKeyword(this.value)" onkeydown="if(event.key==='Enter')setKeyword(this.value,true)" onsearch="setKeyword(this.value,true)" onchange="setKeyword(this.value,true)" oncompositionend="setKeyword(this.value,true)"></div>
+    <div class="exam-tabs inline" id="semTabs" aria-label="學期篩選"></div>
+    <div class="exam-tabs inline" id="roundTabs" aria-label="段考次篩選"></div>
   </div>
 </div>
 
@@ -179,6 +184,7 @@ let activeKeyword = '';
 let keywordTimer;
 let activeExamKind = '全部';
 let activeGrade = '全部';
+let activeSem = '全部';     // 學期：上學期／下學期
 let activeRound = '全部';   // 段考次：第一次／第二次／第三次…（模擬考也依第幾次分）
 let demoMode = new URLSearchParams(location.search).get('demo')==='1';
 let aiMode = new URLSearchParams(location.search).get('ai')==='1';
@@ -221,6 +227,16 @@ function setExamKind(kind){activeExamKind=kind;render();}
 function setGrade(g){activeGrade=g;render();}
 function roundOf(ex){const m=/第([一二三四五六七八九十])次/.exec([ex&&ex.round,ex&&ex.displayName,...((ex&&ex.examRaws)||[])].filter(Boolean).join(' '));return m?'第'+m[1]+'次':'其他';}
 function setRound(r){activeRound=r;render();}
+function semOf(ex){const t=[ex&&ex.displayName,ex&&ex.round,...((ex&&ex.examRaws)||[])].filter(Boolean).join(' ');if(/上學期|\d{3}-?上(?!學)/.test(t))return '上學期';if(/下學期|\d{3}-?下(?!學)/.test(t))return '下學期';return '其他';}
+function setSem(v){activeSem=v;render();}
+const inSem=ex=>activeSem==='全部'||semOf(ex)===activeSem;
+function renderSemTabs(){
+  const sems=['全部','上學期','下學期','其他'];
+  const base=exams.filter(ex=>matchesKeyword(ex)&&(activeExamKind==='全部'||examKind(ex)===activeExamKind)&&(activeGrade==='全部'||gradeGroup(ex)===activeGrade));
+  const counts=Object.fromEntries(sems.map(r=>[r,r==='全部'?base.length:base.filter(ex=>semOf(ex)===r).length]));
+  const shown=sems.filter(r=>r==='全部'||r===activeSem||counts[r]>0);
+  document.getElementById('semTabs').innerHTML='<span class="tab-label">學期</span>'+shown.map(r=>`<button type="button" class="exam-tab ${activeSem===r?'active':''}" aria-pressed="${activeSem===r}" onclick="setSem('${r}')">${r}<span class="tab-count">${counts[r]}</span></button>`).join('');
+}
 const inRound=ex=>activeRound==='全部'||roundOf(ex)===activeRound;
 function normalizeKeyword(v){return String(v||'').replace(/[\u3100-\u312F\u31A0-\u31BF˙ˊˇˋ]/g,'').trim();}
 function applyKeyword(v){clearTimeout(keywordTimer);const keyword=normalizeKeyword(v);if(keyword===activeKeyword)return;activeKeyword=keyword;render();}
@@ -230,7 +246,7 @@ function setKeyword(v,immediate){
   else keywordTimer=setTimeout(()=>applyKeyword(v),150);
 }
 function syncKeywordFromInput(){activeKeyword=normalizeKeyword(document.getElementById('examSearch').value);}
-function showAllCategories(){activeExamKind='全部';activeGrade='全部';activeRound='全部';render();}
+function showAllCategories(){activeExamKind='全部';activeGrade='全部';activeSem='全部';activeRound='全部';render();}
 // 進度表裡存過的「名稱」有些只是舊的自動名稱（沒人真的改過，例如少了學期或寫成「112上」）：這種直接用新的自動名稱；真的自訂過的才沿用
 function _nameKey(n){return String(n||'').replace(/(上學期|下學期)/g,'').replace(/(\d{3})[上下]/g,'$1').replace(/-{2,}/g,'-').replace(/-(理化|地科|生物)$/,'').replace(/^-|-$/g,'');}
 function shownNameOf(ex,p){
@@ -268,7 +284,7 @@ function renderGradeTabs(){
 function renderRoundTabs(){
   const rounds=['全部','第一次','第二次','第三次','第四次','第五次','其他'];
   // 段考次分頁的數字反映目前種類、年級篩選下的份數；沒有的次別不顯示
-  const base=exams.filter(ex=>matchesKeyword(ex)&&(activeExamKind==='全部'||examKind(ex)===activeExamKind)&&(activeGrade==='全部'||gradeGroup(ex)===activeGrade));
+  const base=exams.filter(ex=>matchesKeyword(ex)&&(activeExamKind==='全部'||examKind(ex)===activeExamKind)&&(activeGrade==='全部'||gradeGroup(ex)===activeGrade)&&inSem(ex));
   const counts=Object.fromEntries(rounds.map(r=>[r,r==='全部'?base.length:base.filter(ex=>roundOf(ex)===r).length]));
   const shown=rounds.filter(r=>r==='全部'||r===activeRound||counts[r]>0);
   document.getElementById('roundTabs').innerHTML='<span class="tab-label">段考次</span>'+shown.map(r=>`<button type="button" class="exam-tab ${activeRound===r?'active':''}" aria-pressed="${activeRound===r}" onclick="setRound('${r}')">${r}<span class="tab-count">${counts[r]}</span></button>`).join('');
@@ -473,6 +489,13 @@ async function loadAll(){
 // ── 排序 ────────────────────────────────────────────
 // 欄位排序：點一次由小到大、再點由大到小、第三次還原預設（未完成在前）
 let colSort=null; // {key,dir:1|-1}
+function toggleFilters(force){
+  const t=document.querySelector('.toolbar'), c=force!==undefined?force:!t.classList.contains('collapsed');
+  t.classList.toggle('collapsed',c);
+  document.getElementById('filterToggle').textContent=c?'篩選 ▸':'篩選 ▾';
+  try{localStorage.setItem('pgFiltersCollapsed',c?'1':'0');}catch(e){}
+}
+try{ if(localStorage.getItem('pgFiltersCollapsed')==='1') setTimeout(()=>toggleFilters(true),0); }catch(e){}
 function sortBy(key){
   if(!colSort||colSort.key!==key) colSort={key,dir:1};
   else if(colSort.dir===1) colSort={key,dir:-1};
@@ -534,22 +557,23 @@ function render(){
   const tbody = document.getElementById('tbody');
   renderExamTabs();
   renderGradeTabs();
+  renderSemTabs();
   renderRoundTabs();
   _auditCache={};
   updateSortHeads();
   // 未完成排最上面；filter 產生新陣列，sort 穩定，同組內維持欄位排序
-  const visibleExams=exams.filter(ex=>matchesKeyword(ex)&&(activeExamKind==='全部'||examKind(ex)===activeExamKind)&&(activeGrade==='全部'||gradeGroup(ex)===activeGrade)&&inRound(ex)).sort(colSort?cmpBy(colSort.key,colSort.dir):(a,b)=>isAllDone(a)-isAllDone(b));
+  const visibleExams=exams.filter(ex=>matchesKeyword(ex)&&(activeExamKind==='全部'||examKind(ex)===activeExamKind)&&(activeGrade==='全部'||gradeGroup(ex)===activeGrade)&&inSem(ex)&&inRound(ex)).sort(colSort?cmpBy(colSort.key,colSort.dir):(a,b)=>isAllDone(a)-isAllDone(b));
   const keywordExams=exams.filter(ex=>matchesKeyword(ex));
-  const filterLabel=[activeExamKind==='全部'?'':activeExamKind,activeGrade==='全部'?'':activeGrade,activeRound==='全部'?'':activeRound,activeKeyword?'「'+activeKeyword+'」':''].filter(Boolean).join('・')||'全部';
+  const filterLabel=[activeExamKind==='全部'?'':activeExamKind,activeGrade==='全部'?'':activeGrade,activeSem==='全部'?'':activeSem,activeRound==='全部'?'':activeRound,activeKeyword?'「'+activeKeyword+'」':''].filter(Boolean).join('・')||'全部';
   document.getElementById('statLine').textContent = filterLabel+'：共 '+visibleExams.length+' 份考卷';
 
   if(!visibleExams.length){
     tbody.innerHTML = '';
     const emptyMsg=document.getElementById('emptyMsg');
-    if(activeKeyword&&(activeExamKind!=='全部'||activeGrade!=='全部'||activeRound!=='全部')&&keywordExams.length){
-      emptyMsg.innerHTML='目前的種類／年級／段考次篩選下沒有，其他分類有 '+keywordExams.length+' 份 <button type="button" onclick="showAllCategories()">顯示全部分類</button>';
+    if(activeKeyword&&(activeExamKind!=='全部'||activeGrade!=='全部'||activeSem!=='全部'||activeRound!=='全部')&&keywordExams.length){
+      emptyMsg.innerHTML='目前的種類／年級／學期／段考次篩選下沒有，其他分類有 '+keywordExams.length+' 份 <button type="button" onclick="showAllCategories()">顯示全部分類</button>';
     }else{
-      emptyMsg.textContent=(activeExamKind==='全部'&&activeGrade==='全部'&&activeRound==='全部'&&!activeKeyword)?'題庫中尚無題目，請先到題庫匯入資料。':(activeKeyword?'找不到符合'+filterLabel+'的考卷。':'目前沒有「'+filterLabel+'」考卷。');
+      emptyMsg.textContent=(activeExamKind==='全部'&&activeGrade==='全部'&&activeSem==='全部'&&activeRound==='全部'&&!activeKeyword)?'題庫中尚無題目，請先到題庫匯入資料。':(activeKeyword?'找不到符合'+filterLabel+'的考卷。':'目前沒有「'+filterLabel+'」考卷。');
     }
     emptyMsg.style.display = 'block';
     return;
