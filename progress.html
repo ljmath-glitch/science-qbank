@@ -19,20 +19,20 @@ header{background:#fffefb;color:var(--text);padding:12px 0;border-bottom:1px sol
 header .wrap{display:flex;align-items:center;gap:10px}.brand-head{display:flex;align-items:center;gap:12px;flex:1}.brand-logo{height:36px;width:36px;object-fit:contain;flex:none;padding-right:12px;box-sizing:content-box;border-right:1px solid #dfe3e9}.brand-copy h1{font-size:18px;font-weight:800;letter-spacing:.5px}.brand-copy .sub{font-size:11px;color:var(--muted);letter-spacing:1px;margin-top:1px}
 .hbtn{padding:6px 13px;border:1px solid var(--line);border-radius:8px;font-size:13px;cursor:pointer;background:#fff;color:var(--text);font-family:inherit;text-decoration:none;display:inline-block;transition:.15s}.hbtn.home-icon,.hbtn.qbank-icon{width:30px;height:30px;padding:0;display:grid;place-items:center;border:none;background:transparent}.hbtn.home-icon svg,.hbtn.qbank-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .hbtn:hover{border-color:var(--primary);color:var(--primary)}
-.toolbar{background:#fff;border-bottom:1px solid var(--line);padding:10px 0;position:sticky;top:0;z-index:10;box-shadow:0 1px 4px rgba(0,0,0,.06)}
-.toolbar .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.toolbar{background:#fff;border-bottom:1px solid var(--line);padding:5px 0;position:sticky;top:0;z-index:10;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.toolbar .wrap{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
 .toolbar label{font-size:13px;font-weight:600;white-space:nowrap}
-.exam-tabs{display:flex;gap:6px;flex-wrap:wrap;flex-basis:100%;padding-top:2px}
-.exam-tab{padding:6px 13px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--muted);font:600 12px var(--ui-font);cursor:pointer;transition:.15s}
+.exam-tabs{display:flex;gap:4px;flex-wrap:wrap;align-items:center;padding:0}
+.exam-tab{padding:2px 9px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--muted);font:600 11.5px var(--ui-font);cursor:pointer;transition:.15s}
 .exam-tab:hover{border-color:var(--primary);color:var(--primary)}
 .exam-tab.active{border-color:var(--primary);background:var(--primary);color:#fff}
 .exam-tab .tab-count{margin-left:4px;opacity:.8}
-.exam-search{display:flex;align-items:center;gap:6px;flex-basis:100%;padding-top:2px}.exam-search input{flex:1;min-width:0;max-width:420px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;font:400 13px var(--ui-font);outline:none}.exam-search input:focus{border-color:var(--primary)}
+.exam-search{display:flex;align-items:center;gap:6px;flex:1 1 220px;padding:0}.exam-search input{flex:1;min-width:0;max-width:320px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:#fff;font:400 13px var(--ui-font);outline:none}.exam-search input:focus{border-color:var(--primary)}
 .tab-label{display:inline-flex;align-items:center;font:700 11px var(--ui-font);color:var(--muted);margin-right:2px}
-.name-inp{padding:5px 10px;border:1px solid var(--line);border-radius:7px;font-size:13px;font-family:inherit;width:140px}
+.name-inp{padding:3px 8px;border:1px solid var(--line);border-radius:7px;font-size:13px;font-family:inherit;width:140px}
 .stat{font-size:12px;color:var(--muted);margin-left:auto}
-.main{padding:24px 0 60px}
-.tbl-wrap{overflow:auto;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.07);max-height:calc(100vh - 130px)}
+.main{padding:10px 0 60px}
+.tbl-wrap{overflow:auto;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.07);max-height:calc(100vh - 110px)}
 table{width:100%;border-collapse:collapse;background:var(--card);min-width:860px}
 thead th{background:#f2f1ec;font-size:12px;font-weight:700;padding:10px 12px;text-align:center;border-bottom:2px solid var(--line);white-space:nowrap;color:var(--muted);position:sticky;top:0;z-index:2}
 .cheer{background:linear-gradient(90deg,#fff6ec,#fdf2ea);border-bottom:1px solid var(--line);color:#9a6a1a;font-size:13.5px;font-weight:600;text-align:center;padding:9px 20px;letter-spacing:.3px}
@@ -56,6 +56,8 @@ input[type=checkbox]{width:18px;height:18px;cursor:pointer;accent-color:var(--gr
 .saving-indicator.show{display:inline}
 th.sort-header{cursor:pointer;user-select:none}
 th.sort-header:hover{background:#e5ddd0}
+th.sort-header.sorted{background:#ead9c6;color:var(--primary)}
+th .sa{font-style:normal;font-size:10px;opacity:.6;white-space:pre}th.sorted .sa{opacity:1}
 .name-inp-cell{width:100%;padding:4px 8px;border:1px solid transparent;border-radius:5px;font-size:13px;font-family:inherit;background:transparent;color:var(--text);min-width:290px}
 .pg-name-inner{display:flex;align-items:center;gap:4px}
 .name-inp-cell:hover{border-color:var(--line)}
@@ -121,14 +123,14 @@ th.sort-header:hover{background:#e5ddd0}
 
 <div class="toolbar">
   <div class="wrap">
-    <label>更新者姓名：</label>
+    <label>更新者：</label>
     <input class="name-inp" id="userName" placeholder="請填您的姓名" oninput="saveName()">
     <span class="saving-indicator" id="savingInd">儲存中…</span>
     <div class="stat" id="statLine"></div>
     <div class="exam-tabs" id="examTabs" aria-label="考卷種類篩選"></div>
     <div class="exam-tabs" id="gradeTabs" aria-label="年級篩選"></div>
     <div class="exam-tabs" id="roundTabs" aria-label="段考次篩選"></div>
-    <div class="exam-search"><label class="tab-label" for="examSearch">搜尋</label><input id="examSearch" type="search" placeholder="輸入學校、年度、科目…，空格可同時比對多個關鍵字" oninput="setKeyword(this.value)" onkeydown="if(event.key==='Enter')setKeyword(this.value,true)" onsearch="setKeyword(this.value,true)" onchange="setKeyword(this.value,true)" oncompositionend="setKeyword(this.value,true)"></div>
+    <div class="exam-search"><label class="tab-label" for="examSearch">搜尋</label><input id="examSearch" type="search" placeholder="搜尋學校、年度、科目…（空格＝多關鍵字）" oninput="setKeyword(this.value)" onkeydown="if(event.key==='Enter')setKeyword(this.value,true)" onsearch="setKeyword(this.value,true)" onchange="setKeyword(this.value,true)" oncompositionend="setKeyword(this.value,true)"></div>
   </div>
 </div>
 
@@ -141,18 +143,18 @@ th.sort-header:hover{background:#e5ddd0}
       <table>
         <thead>
           <tr>
-            <th class="left sort-header" onclick="sortBy('displayName')">考卷名稱 ↕</th>
-            <th>題數</th>
-            <th style="min-width:240px">審核</th>
-            <th title="題幹與公式：照原卷逐題對過文字、單位、上下標、公式">題幹</th>
-            <th title="答案：已對照原廠答案卷">答案</th>
-            <th title="圖片：切完整、綁對題號與選項、圖號與題目文字相符">圖片</th>
-            <th title="分類難度：冊／單元與難度三項已確認">分類難度</th>
-            <th title="詳解已完成，並核對過結論與答案一致">詳解<small>選填</small></th>
-            <th title="高清化：最後階段才做，不影響可出卷">高清化<small>選填</small></th>
-            <th title="選填">其他</th>
-            <th style="min-width:160px">備註</th>
-            <th>最後更新</th>
+            <th class="left sort-header" data-sort="name" onclick="sortBy('name')">考卷名稱<i class="sa"></i></th>
+            <th class="sort-header" data-sort="count" onclick="sortBy('count')">題數<i class="sa"></i></th>
+            <th class="sort-header" data-sort="audit" style="min-width:240px" onclick="sortBy('audit')" title="依可出卷比例排序（有問題的在前）">審核<i class="sa"></i></th>
+            <th class="sort-header" data-sort="verified_questions" onclick="sortBy('verified_questions')" title="題幹與公式：照原卷逐題對過文字、單位、上下標、公式">題幹<i class="sa"></i></th>
+            <th class="sort-header" data-sort="ans_ok" onclick="sortBy('ans_ok')" title="答案：已對照原廠答案卷">答案<i class="sa"></i></th>
+            <th class="sort-header" data-sort="has_images" onclick="sortBy('has_images')" title="圖片：切完整、綁對題號與選項、圖號與題目文字相符">圖片<i class="sa"></i></th>
+            <th class="sort-header" data-sort="class_ok" onclick="sortBy('class_ok')" title="分類難度：冊／單元與難度三項已確認">分類難度<i class="sa"></i></th>
+            <th class="sort-header" data-sort="has_sol" onclick="sortBy('has_sol')" title="詳解已完成，並核對過結論與答案一致">詳解<small>選填</small><i class="sa"></i></th>
+            <th class="sort-header" data-sort="hires_images" onclick="sortBy('hires_images')" title="高清化：最後階段才做，不影響可出卷">高清化<small>選填</small><i class="sa"></i></th>
+            <th class="sort-header" data-sort="other_ok" onclick="sortBy('other_ok')" title="選填">其他<i class="sa"></i></th>
+            <th class="sort-header" data-sort="notes" style="min-width:160px" onclick="sortBy('notes')">備註<i class="sa"></i></th>
+            <th class="sort-header" data-sort="updated_at" onclick="sortBy('updated_at')">最後更新<i class="sa"></i></th>
           </tr>
         </thead>
         <tbody id="tbody">
@@ -175,8 +177,6 @@ let exams = [];       // [{school, grade, year, round, displayName, count}]
 let progressMap = {}; // { id: {...} }
 let activeKeyword = '';
 let keywordTimer;
-let sortKey = 'year';
-let sortAsc = false;
 let activeExamKind = '全部';
 let activeGrade = '全部';
 let activeRound = '全部';   // 段考次：第一次／第二次／第三次…（模擬考也依第幾次分）
@@ -466,23 +466,51 @@ async function loadAll(){
   const hidden = new Set(progressMap['__hidden__'] || []);
   exams = exams.filter(ex => ex.isManual || !hidden.has(makeId(ex.school, ex.grade, ex.year, ex.round, ex.subject)));
   syncKeywordFromInput();
-  sortAndRender();
+  exams.sort((a,b)=>(b.year||'').localeCompare(a.year||'')||(a.displayName||'').localeCompare(b.displayName||''));
+  render();
 }
 
 // ── 排序 ────────────────────────────────────────────
+// 欄位排序：點一次由小到大、再點由大到小、第三次還原預設（未完成在前）
+let colSort=null; // {key,dir:1|-1}
 function sortBy(key){
-  if(sortKey === key) sortAsc = !sortAsc;
-  else { sortKey = key; sortAsc = true; }
-  sortAndRender();
-}
-
-function sortAndRender(){
-  exams.sort((a, b) => {
-    const av = sortKey==='displayName' ? a.displayName : (a[sortKey]||a.displayName||'');
-    const bv = sortKey==='displayName' ? b.displayName : (b[sortKey]||b.displayName||'');
-    return sortAsc ? av.localeCompare(bv) : bv.localeCompare(av);
-  });
+  if(!colSort||colSort.key!==key) colSort={key,dir:1};
+  else if(colSort.dir===1) colSort={key,dir:-1};
+  else colSort=null;
   render();
+}
+function examIdOf(ex){ return ex.isManual ? manualKey(ex.displayName) : makeId(ex.school, ex.grade, ex.year, ex.round, ex.subject); }
+function auditFor(id){
+  if(_auditCache[id]) return _auditCache[id];
+  const a=ProgressReview.auditQuestions(reviewQuestions[id]||[],q=>QAGate.isVerified(q)?[]:QAGate.checkFields({題目:q.q||'',答案:q.ans||'',題型:q.type||'',圖表類型:q.chart||''},{hasImage:QAGate.hasImage(q,qaImagePassages)}));
+  return _auditCache[id]=a;
+}
+let _auditCache={};
+function sortValue(ex,key){
+  const id=examIdOf(ex), p=progressMap[id]||{};
+  switch(key){
+    case 'name': return shownNameOf(ex,p);
+    case 'count': return ex.count==null?-1:ex.count;
+    case 'audit': {const a=auditFor(id);return a.total?a.ready/a.total:1.01;}
+    case 'notes': return p.notes||'';
+    case 'updated_at': return p.updated_at||'';
+    default: return p[key]?1:0;
+  }
+}
+function cmpBy(key,dir){
+  return (a,b)=>{
+    const av=sortValue(a,key), bv=sortValue(b,key);
+    let r=(typeof av==='string')?av.localeCompare(bv,'zh-TW'):av-bv;
+    if(r===0&&key!=='name') r=shownNameOf(a,progressMap[examIdOf(a)]||{}).localeCompare(shownNameOf(b,progressMap[examIdOf(b)]||{}),'zh-TW');
+    return r*dir;
+  };
+}
+function updateSortHeads(){
+  document.querySelectorAll('th.sort-header').forEach(th=>{
+    const on=colSort&&colSort.key===th.dataset.sort, i=th.querySelector('.sa');
+    if(i) i.textContent=on?(colSort.dir===1?' ▲':' ▼'):' ↕';
+    th.classList.toggle('sorted',!!on);
+  });
 }
 
 // ── 渲染 ────────────────────────────────────────────
@@ -507,8 +535,10 @@ function render(){
   renderExamTabs();
   renderGradeTabs();
   renderRoundTabs();
+  _auditCache={};
+  updateSortHeads();
   // 未完成排最上面；filter 產生新陣列，sort 穩定，同組內維持欄位排序
-  const visibleExams=exams.filter(ex=>matchesKeyword(ex)&&(activeExamKind==='全部'||examKind(ex)===activeExamKind)&&(activeGrade==='全部'||gradeGroup(ex)===activeGrade)&&inRound(ex)).sort((a,b)=>isAllDone(a)-isAllDone(b));
+  const visibleExams=exams.filter(ex=>matchesKeyword(ex)&&(activeExamKind==='全部'||examKind(ex)===activeExamKind)&&(activeGrade==='全部'||gradeGroup(ex)===activeGrade)&&inRound(ex)).sort(colSort?cmpBy(colSort.key,colSort.dir):(a,b)=>isAllDone(a)-isAllDone(b));
   const keywordExams=exams.filter(ex=>matchesKeyword(ex));
   const filterLabel=[activeExamKind==='全部'?'':activeExamKind,activeGrade==='全部'?'':activeGrade,activeRound==='全部'?'':activeRound,activeKeyword?'「'+activeKeyword+'」':''].filter(Boolean).join('・')||'全部';
   document.getElementById('statLine').textContent = filterLabel+'：共 '+visibleExams.length+' 份考卷';
@@ -557,7 +587,7 @@ function render(){
       : `<span class="link-btn-ph"></span>`;
     const countCell = ex.count===null ? '<span style="color:#bbb">—</span>' : `<span class="count-badge">${ex.count}</span>`;
     const aiHref=`progress.html?ai=1&exam=${encodeURIComponent(shownName)}${demoMode?'&demo=1':''}`;
-    const audit=ProgressReview.auditQuestions(reviewQuestions[id]||[],q=>QAGate.isVerified(q)?[]:QAGate.checkFields({題目:q.q||'',答案:q.ans||'',題型:q.type||'',圖表類型:q.chart||''},{hasImage:QAGate.hasImage(q,qaImagePassages)}));
+    const audit=auditFor(id);
     auditById[id]=audit;
     const needVerify=audit.missingImage||audit.incompleteOptions||audit.missingAnswer||audit.flagged;
     const auditCell=renderAudit(audit)+(needVerify?`<br><button class="verify-btn" title="我已人工檢查完這份考卷：取消待確認、不再顯示缺圖／選項／答案提示，考卷即可使用" onclick="verifyExam('${esc(id)}','${esc(shownName)}')">✅ 檢查完成</button>`:'');
