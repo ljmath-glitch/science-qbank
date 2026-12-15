@@ -1255,6 +1255,11 @@
             <button type="button" class="wz-chip on" data-sv="hanlin" onclick="wzSetSylVer(this,'hanlin')">翰林版</button>
             <button type="button" class="wz-chip" data-sv="laiyan" onclick="wzSetSylVer(this,'laiyan')">賴妍講義版</button>
                       </div>
+          <div class="wz-chips wz-eq" id="wzChemVerRow" style="margin-bottom:10px;display:none;align-items:center;gap:6px">
+            <span style="font-weight:700;color:#6e6f74">八上理化版本：</span>
+            <button type="button" class="wz-chip on" data-sc="hanlin" onclick="wzSetChemVer(this,'hanlin')">翰林版</button>
+            <button type="button" class="wz-chip" data-sc="xuli" onclick="wzSetChemVer(this,'xuli')">許力講義版</button>
+          </div>
           <div id="wzLevelGate" style="padding:34px 16px;text-align:center;color:#9a8f83;font-size:14.5px;line-height:1.9">請先選擇<b style="color:var(--red)">學制</b>（國中／高中），<br>再從課綱樹狀選擇章節範圍</div>
           <div id="wzScopeArea" hidden>
             <div class="wz-tree-tools">
@@ -5205,6 +5210,80 @@ function _wzLaiyanRefine(it){
   }
   return null;
 }
+// ── 八上理化課本版本（許力講義版）：同樣是純檢視對應、不動資料庫 ──
+// 'hanlin'＝資料庫實際存的翰林分類；'xuli'＝許力老師「悟理省力」講義編排（Ch0~Ch6）。只套用國中八上理化(JB3)。
+let WZ_SYLVER_CHEM='hanlin';
+const XULI_CH={0:'Ch0 進入實驗室',1:'Ch1 基本測量',2:'Ch2 物質的世界',3:'Ch3 波動與聲音',4:'Ch4 光學',5:'Ch5 熱學',6:'Ch6 元素與化合物'};
+const XULI_CHEM_UNITMAP={
+  'C0 進入實驗室':XULI_CH[0],'C1 基本測量':XULI_CH[1],'C2 物質的世界':XULI_CH[2],
+  'C3 波動與聲音':XULI_CH[3],'C4 光、影像與顏色':XULI_CH[4],'C5 溫度與熱':XULI_CH[5],'C6 物質的基本結構':XULI_CH[6]
+};
+const XULI_CHEM_SECMAP=(function(){const m={};const add=(hu,hs,n,ls)=>{m[hu+WZ_SEP+hs]={unit:XULI_CH[n],sub:ls};};
+  add('C0 進入實驗室','0-1 實驗室安全守則與急救',0,'進入實驗室');
+  add('C0 進入實驗室','0-2 常用實驗器材與基本操作',0,'進入實驗室');
+  add('C0 進入實驗室','0-3 藥品取用與酒精燈使用',0,'進入實驗室');
+  add('C1 基本測量','1-1 長度、質量與時間',1,'1-1 長度與體積的測量');
+  add('C1 基本測量','1-2 測量與估計',1,'1-1 長度與體積的測量');
+  add('C1 基本測量','1-3 體積與密度',1,'1-3 密度');
+  add('C1 基本測量','跨科 尺度',1,'1-1 長度與體積的測量');
+  add('C2 物質的世界','2-1 認識物質',2,'2-1 認識物質');
+  add('C2 物質的世界','2-2 溶液與濃度',2,'2-2 水溶液');
+  add('C2 物質的世界','2-3 混合物的分離',2,'2-1 認識物質');
+  add('C2 物質的世界','2-4 空氣',2,'2-3 空氣的組成與特性');
+  add('C3 波動與聲音','3-1 波的傳播與特徵',3,'3-1 波的傳播');
+  add('C3 波動與聲音','3-2 聲音的形成',3,'3-2 聲音的傳播');
+  add('C3 波動與聲音','3-3 多變的聲音',3,'3-4 聲音三要素');
+  add('C3 波動與聲音','3-4 聲波的傳播與應用',3,'3-2 聲音的傳播');
+  add('C4 光、影像與顏色','4-1 光的傳播',4,'4-1 光的傳播與光速');
+  add('C4 光、影像與顏色','4-2 光的反射與面鏡成像',4,'4-2 光的反射與面鏡成像');
+  add('C4 光、影像與顏色','4-3 光的折射',4,'4-3 光的折射與透鏡成像');
+  add('C4 光、影像與顏色','4-4 透鏡成像',4,'4-3 光的折射與透鏡成像');
+  add('C4 光、影像與顏色','4-5 色散與顏色',4,'4-5 光與顏色');
+  add('C5 溫度與熱','5-1 溫度與溫度計',5,'5-1 溫度與溫度計');
+  add('C5 溫度與熱','5-2 熱量與比熱',5,'5-2 熱量');
+  add('C5 溫度與熱','5-3 熱對物質的影響',5,'5-5 熱對物質的影響');
+  add('C5 溫度與熱','5-4 熱的傳播方式',5,'5-4 熱的傳播');
+  add('C6 物質的基本結構','6-1 元素與化合物',6,'Unit 1 元素的分類');
+  add('C6 物質的基本結構','6-2 生活中常見的元素',6,'Unit 1 元素的分類');
+  add('C6 物質的基本結構','6-3 原子結構',6,'Unit 2 原子結構');
+  add('C6 物質的基本結構','6-4 週期表',6,'Unit 1 元素的分類');
+  add('C6 物質的基本結構','6-5 分子與化學式',6,'Unit 3 分子與化學式');
+  return m;
+})();
+// 翰林一節在許力被拆成兩節時，依題目內容關鍵字細分；無需細分回 null（用 SECMAP 預設）。
+function _wzXuliRefine(it){
+  const q=String(it.q||'')+' '+String(it.summary||''),u=it.unit,s=it.sub;  // 不看 kp：kp 是課綱條文，會含「顯微鏡／眼鏡／比熱」等字而誤判
+  const mk=(n,ls)=>({unit:XULI_CH[n],sub:ls});
+  if(u==='C1 基本測量'){
+    const mass=/質量|天平|砝碼|游碼|公克|公斤|毫克|克|重量/.test(q);
+    const dens=/密度|g\/cm|公克\/立方公分|浮沉|沉入|浮起|比重/.test(q);
+    const lenvol=/長度|量筒|刻度尺|游標|尺|公分|公尺|毫米|體積|排水|mL|毫升|立方公分|量杯/.test(q);
+    if(s==='1-1 長度、質量與時間'||s==='1-2 測量與估計'){
+      if(dens)return mk(1,'1-3 密度');
+      if(mass&&!lenvol)return mk(1,'1-2 質量的測量');
+      return null;
+    }
+    if(s==='1-3 體積與密度'){
+      if(dens)return null;
+      if(mass&&!lenvol)return mk(1,'1-2 質量的測量');
+      if(lenvol)return mk(1,'1-1 長度與體積的測量');
+      return null;
+    }
+  }
+  if(u==='C3 波動與聲音'&&s==='3-4 聲波的傳播與應用'){
+    if(/反射|回聲|回音|超聲波|超音波|聲納|聲吶|迴聲/.test(q))return mk(3,'3-3 聲波的反射');
+    return null;
+  }
+  if(u==='C4 光、影像與顏色'&&s==='4-4 透鏡成像'){
+    if(/顯微鏡|望遠鏡|相機|照相機|眼睛|近視|遠視|放大鏡|投影機|目鏡|物鏡|眼鏡|光學儀器/.test(q))return mk(4,'4-4 光學儀器');
+    return null;
+  }
+  if(u==='C5 溫度與熱'&&s==='5-2 熱量與比熱'){
+    if(/比熱|熱平衡|cal\/g|卡\/克|混合|吸熱|放熱|水溫|末溫|熱容/.test(q))return mk(5,'5-3 比熱');
+    return null;
+  }
+  return null;
+}
 function _wzGroupIdentity(it){
   return [it.year||'',it.school||'',it.exam||'',it.book||'',it.groupId||''].join(WZ_SEP);
 }
@@ -5231,6 +5310,13 @@ function _wzUS(it){
     if(sec)return _wzLaiyanRefine(rep)||sec;
     const u=LAIYAN_BIO_UNITMAP[eu];
     if(u)return {unit:u,sub:es||'（未分類）'};
+  }
+  // 許力講義版僅有國八上「理化」(JB3) 的編排。
+  if(WZ_SYLVER_CHEM==='xuli'&&book==='JB3'&&_wzFieldFor(rep,eu,es)==='理化'){
+    const sec=XULI_CHEM_SECMAP[eu+WZ_SEP+es];
+    if(sec)return _wzXuliRefine(rep)||sec;
+    const u2=XULI_CHEM_UNITMAP[eu];
+    if(u2)return {unit:u2,sub:es||'（未分類）'};
   }
   return {unit:eu||'（未分類）',sub:es||'（未分類）'};
 }
@@ -5293,6 +5379,8 @@ function wzOpen(){
   WZ_MODE='chapter';WZ_SCHOOLSCOPE=new Set();WZ_SCHOOLCOLLAPSED=new Set();  // 重置選題方式
   WZ_SYLVER='hanlin';document.querySelectorAll('#composer .wz-chip[data-sv]').forEach(b=>b.classList.toggle('on',b.dataset.sv==='hanlin'));
   var _svRow=document.getElementById('wzSylVerRow');if(_svRow)_svRow.style.display='none';  // 選學制(國中)後才顯示
+  WZ_SYLVER_CHEM='hanlin';document.querySelectorAll('#composer .wz-chip[data-sc]').forEach(b=>b.classList.toggle('on',b.dataset.sc==='hanlin'));
+  var _cvRow=document.getElementById('wzChemVerRow');if(_cvRow)_cvRow.style.display='none';
   document.body.style.overflow='hidden';
   document.getElementById('composer').hidden=false;
   // 先要求選學制，選了才顯示章節樹
@@ -5322,6 +5410,9 @@ function wzSetLevel(btn,lv){
   const svRow=document.getElementById('wzSylVerRow');
   if(svRow)svRow.style.display=(lv==='國中')?'':'none';
   if(lv!=='國中'&&WZ_SYLVER!=='hanlin'){WZ_SYLVER='hanlin';document.querySelectorAll('#composer .wz-chip[data-sv]').forEach(b=>b.classList.toggle('on',b.dataset.sv==='hanlin'));}
+  const cvRow=document.getElementById('wzChemVerRow');
+  if(cvRow)cvRow.style.display=(lv==='國中')?'':'none';
+  if(lv!=='國中'&&WZ_SYLVER_CHEM!=='hanlin'){WZ_SYLVER_CHEM='hanlin';document.querySelectorAll('#composer .wz-chip[data-sc]').forEach(b=>b.classList.toggle('on',b.dataset.sc==='hanlin'));}
   const s=document.getElementById('wzTreeSearch');if(s)s.value='';
   wzBuildTree();
 }
@@ -5330,6 +5421,13 @@ function wzSetSylVer(btn,ver){
   if(WZ_SYLVER!==ver)WZ_SCOPE=new Set();
   WZ_SYLVER=ver;WZ_COLLAPSED=new Set();
   document.querySelectorAll('#composer .wz-chip[data-sv]').forEach(b=>b.classList.toggle('on',b===btn));
+  wzBuildTree();
+}
+// 切換八上理化課本版本（翰林／許力）；換版本章節樹不同，清空既有勾選再重建樹。
+function wzSetChemVer(btn,ver){
+  if(WZ_SYLVER_CHEM!==ver)WZ_SCOPE=new Set();
+  WZ_SYLVER_CHEM=ver;WZ_COLLAPSED=new Set();
+  document.querySelectorAll('#composer .wz-chip[data-sc]').forEach(b=>b.classList.toggle('on',b===btn));
   wzBuildTree();
 }
 // 依科目＋冊→大單元→子單元分組。國九第五、六冊同時有理化與地科，絕不可合成同一冊節點。
