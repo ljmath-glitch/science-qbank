@@ -166,7 +166,7 @@
   const rule2 = (y, w) => [line(0, y, w, y, { c: TH.ac, lw: 2.5, name: '粗線' }), line(0, y + 0.13, w, y + 0.13, { c: TH.ac, lw: 0.5, name: '細線' })];
   const field = (x, y, label, w) => [{ name: '欄位名', x, y, w: label.length * 0.42 + 0.3, h: 0.6, ins: [0, 0, 0, 0], va: 'b', txt: P(R(label, { font: F.head, s: 10.5, c: INK })) },
     line(x + label.length * 0.42 + 0.3, y + 0.58, x + label.length * 0.42 + 0.3 + w, y + 0.58, { c: INK, lw: 0.75, name: '填寫線' })];
-  const scoreBox = (x, y) => [{ name: '得分框', x, y, w: 2.5, h: 2.5, r: 8, ln: TH.ac, lw: 1.5 },
+  const scoreBox = (x, y, h) => [{ name: '得分框', x, y, w: 2.5, h: h || 2.5, r: 8, ln: TH.ac, lw: 1.5 },
     { name: '得分籤', x: x + 0.25, y: y - 0.28, w: 1.3, h: 0.56, fill: '#FFFFFF', ins: [0, 0, 0, 0], txt: P(R('得 分', { font: F.head, s: 9, c: INK }), { jc: 'center' }) }];
   // 字太多時縮小字級，放得進框（中文字約 0.0353 cm/pt）
   const fitPt = (text, widthCm, maxPt, minPt) => {
@@ -190,24 +190,18 @@
     return P(groupInline('課前考卷頭', W, 3.2, s), { sa: 8 });
   }
   function abkHead(W, m) {
-    const s = [], kind = m.variant || 'A', cw = Math.min(12.5, W - 7.1), cs = fitPt(m.chapter, cw, W < 20 ? 18 : 22, 11);
-    s.push(slab(0, 0, 3.3, 2.7));
-    s.push({ name: '卷種字母', x: 0.2, y: 0.1, w: 2.9, h: 1.8, ins: [0, 0, 0, 0], txt: P(R(kind, { font: F.heavy, s: 50, c: '#FFFFFF' }), { jc: 'center' }) });
-    s.push({ name: '卷種字', x: 0.4, y: 1.95, w: 2.5, h: 0.6, ins: [0, 0, 0, 0], txt: P(R(kind + ' 卷', { font: F.head, s: 10, c: '#FFFFFF', sp: 4 }), { jc: 'center' }) });
-    s.push(...logo(3.75, 0.1, 1.1));
-    s.push({ name: '單位', x: 4.75, y: 0.22, w: 6, h: 0.5, ins: [0, 0, 0, 0], txt: P([R('TZU TZU', { font: F.codeB, s: 8, c: INK, sp: 3 }), R('　茲茲文教　輔導課', { font: F.head, s: 8.5, c: G1 })]) });
-    // 章節：多章合併時照實體成品分兩行（Ch.4-4 …／Ch.4-5 …），單章維持單行置中
-    const chLines = String(m.chapter || '').includes('\n') ? String(m.chapter).split('\n') : String(m.chapter || '').split(/\s+(?=Ch\.?\s*\d)/i);
-    const chLong = chLines.reduce((a, b) => (b.length > a.length ? b : a), '');
-    const chPt = fitPt(chLong, Math.min(cw, W - 8.6), W < 20 ? 18 : 22, 11);
-    s.push(chLines.length > 1
-      ? { name: '章節', x: 5.03, y: 0.62, w: Math.min(cw, W - 8.6), h: 1.6, ins: [0, 0, 0, 0], va: 'ctr', txt: P(RT(chLines.join('\n'), { font: F.title, s: Math.min(chPt, 20), c: INK })) }
-      : { name: '章節', x: 3.7, y: 1.1, w: cw, h: 1.1, ins: [0, 0, 0, 0], va: 'ctr', txt: P(R(m.chapter, { font: F.title, s: cs, c: INK })) });
-    s.push({ name: '編號', x: 3.75, y: 2.25, w: 9, h: 0.45, ins: [0, 0, 0, 0], txt: P(R(m.code, { font: F.code, s: 9, c: G1, sp: 2 })) });
-    s.push(...field(W - 7.7, 2.15, '姓名', 3.3));
-    s.push(...scoreBox(W - 2.6, 0.2));
-    s.push(...rule2(3.0, W));
-    return P(groupInline('ABK 卷頭', W, 3.2, s), { sa: 8 });
+    const s = [], kind = m.variant || 'A', TNR = 'Times New Roman';
+    const title = String(m.chapter || '').split('\n').map((x) => x.trim()).filter(Boolean).join('　');   // 多章合併：同一行
+    const tw = W - 6.5;
+    s.push(slab(0, 0, 3.35, 2.45));
+    s.push({ name: '卷種字母', x: 0, y: 0, w: 2.83, h: 2.45, ins: [0, 0, 0, 0], va: 'ctr', txt: P([R(kind, { font: [TNR, JF.reg], s: 50, c: '#FFFFFF' }), '<w:r><w:br/></w:r>', R(kind + ' 卷', { font: [TNR, JF.reg], s: 10, c: '#FFFFFF' })], { jc: 'center', sb: 0, sa: 0, ls: 1 }) });
+    s.push(...logo(3.67, 0.02, 0.64));
+    s.push({ name: '單位', x: 4.4, y: 0.12, w: tw - 0.73, h: 0.4, ins: [0, 0, 0, 0], txt: P([R('TZU TZU', { font: F.codeB, s: 8, c: INK, sp: 3 }), R('　茲茲文教　輔導課', { font: [TNR, JF.reg], s: 8.5, c: G1 })]) });
+    s.push({ name: '章節', x: 3.67, y: 0.85, w: tw, h: 1.0, ins: [0, 0, 0, 0], va: 'ctr', txt: P(R(title, { font: [TNR, JF.bold], s: fitPt(title, tw, 20, 11), c: INK })) });
+    s.push({ name: '編號', x: 3.67, y: 1.85, w: tw, h: 0.52, ins: [0, 0, 0, 0], txt: P(R(m.code || '', { font: [TNR, JF.reg], s: 9, c: G1 })) });
+    s.push(...scoreBox(W - 2.6, 0.12, 2.19));
+    s.push(...rule2(2.62, W));
+    return P(groupInline('ABK 卷頭', W, 2.91, s), { sa: 8 });
   }
   // ABK 浮水印：右下角大大的淡灰閃電（放在頁首，每頁都有）
   const abkWatermark = (pg) => P([groupAnchor('浮水印', { relH: 'page', relV: 'page', x: pg.w - 9.8, y: pg.h - 12.5, behind: true }, 9.5, 11, [bolt(0, 0, 11, { c: TH.ac, fa: 5 }), flame(0, 0, 11, { c: TH.ac, fa: 7 })])]);
@@ -306,9 +300,9 @@
       s.push({ name: '卷種英文', x: 3.65, y: .12, w: tw - 3.4, h: .42, ins: [0,0,0,0], txt: P(R('TZU TZU · ' + h.en, { font:F.code, s:8, c:G1, sp:2 })) });
       s.push({ name: '卷名', x: 3.65, y: .52, w: tw - 3.4, h: 1.0, ins: [0,0,0,0], va:'ctr', txt: P(R(h.title, { font:F.title, s:fitPt(h.title, tw - 3.4, 20, 12), c:INK })) });
       s.push({ name: '標籤', x: 3.65, y: 1.58, w: tw - 3.4, h: .52, ins:[0,0,0,0], txt:P([R(h.tag, {font:F.head,s:10,c:'#FFFFFF',hl:TH.ac}), h.sub ? R('　'+h.sub,{font:F.head,s:9,c:G1,b:false}) : '']) });
-      if (h.score) s.push(...scoreBox(W - 2.6, .12));
-      s.push(...rule2(2.85, W));   // 得分框底 2.62，與粗線留 0.23cm，不碰線
-      return P(groupInline('茲茲正式版卷頭', W, 3.05, s), { sa: 8 });
+      if (h.score) s.push(...scoreBox(W - 2.6, .12, 2.19));   // 框底 2.31，與粗線(2.62)留縫，不碰線
+      s.push(...rule2(2.62, W));
+      return P(groupInline('茲茲正式版卷頭', W, 2.91, s), { sa: 8 });
     }
     if (TH.head === 'band') {
       const tw = W - (h.score ? 5.2 : 2.4);
@@ -483,7 +477,8 @@
   }
   // 題組框：圓角細黑框、左上「題組」小黑籤；太長（超過約半頁）時改成整段加框的段落，才能跨頁
   function passageBlock(ps, W, ctx) {
-    const head = [R('◎ ', { font: F.body, s: 10, c: INK }), R(`閱讀下文，回答第 ${ps.range} 題：`, { font: F.head, s: 10, c: INK })];
+    const PF = ['Times New Roman', JF.reg];   // 題組文字：英數字 Times、中文金萱那提2.0 四分糖
+    const head = [R('◎ ', { font: ['Segoe UI Symbol', JF.reg], s: 10, c: INK }), R(`閱讀下文，回答第 ${ps.range} 題：`, { font: PF, s: 10, c: INK })];
     const paras = String(ps.text || '').split('\n').filter((s) => s.trim());
     const innerW = W - 0.95;
     let estH = 0.85 + 0.62;
@@ -496,13 +491,13 @@
       const o = { bdr: bd, ls: 1, sb: 0, sa: 0, ...(TH.box === 'tint' ? { shd: TH.tint } : {}) };
       const tag = TH.box === 'thin' ? R('【題組】', { font: F.head, s: 9.5, c: TH.ac }) : R('題組', { font: F.head, s: 9.5, c: '#FFFFFF', hl: TH.ac });
       let x = P([tag, R('　'), ...head], { ...o, sb: 10 });
-      paras.forEach((p, k) => { x += P(bmWrap(ps.gid, RT(p, { font: F.body, s: 10, c: INK }), 'zzg_' + k + '_'), o); });
+      paras.forEach((p, k) => { x += P(bmWrap(ps.gid, RT(p, { font: PF, s: 10, c: INK }), 'zzg_' + k + '_'), o); });
       if ((ps.imgs || []).length) x += P((ps.imgs || []).map((img) => picRun(img, ctx)).join(R('　')), { ...o, jc: (ps.imgs[0].align || 'center') });
       if (ps.src) x += P(R('［' + ps.src + '］', { font: F.body, s: 8, c: '#808080' }), { ...o, jc: 'right' });
       return x + P('', { sa: 4 });
     }
     const txt = [P(head, { sb: 0, sa: 0, ls: 1 })];
-    paras.forEach((p, k) => txt.push(P(bmWrap(ps.gid, RT(p, { font: F.body, s: 10, c: INK }), 'zzg_' + k + '_'), { ls: 1, sb: 0, sa: 0 })));
+    paras.forEach((p, k) => txt.push(P(bmWrap(ps.gid, RT(p, { font: PF, s: 10, c: INK }), 'zzg_' + k + '_'), { ls: 1, sb: 0, sa: 0 })));
     if ((ps.imgs || []).length) txt.push(P((ps.imgs || []).map((img) => picRun(img, ctx)).join(R('　')), { jc: (ps.imgs[0].align || 'center'), sb: 0, sa: 0, ls: 1 }));
     if (ps.src) { txt.push(srcLine(ps.src, { sa: 0 })); estH += 0.45; }
     const spacer = P(R('', { s: 14 }), { sb: 0, sa: 0, kn: true });
