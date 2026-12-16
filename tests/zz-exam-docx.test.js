@@ -103,6 +103,7 @@ assert.equal(L.get('golden').bodyFont.eastAsia, '華康中圓體(P)');
   const two = Z.buildParts({ ...base('abk'), meta: { ...base('abk').meta, chapter: 'Ch.4-4 透鏡與光學儀器\nCh.4-5 光與顏色' } });
   assert.match(two.body, /name="卷種字母"/);
   assert.match(two.body, /Ch\.4-4 透鏡與光學儀器　Ch\.4-5 光與顏色/);
-  assert.doesNotMatch(two.body, /name="欄位名"/);
+  assert.match(two.body, /name="姓名欄"[\s\S]*?w:leader="underscore"/);   // 姓名＋底線同一個方塊
+  assert.doesNotMatch(two.body, /name="填寫線"/);
 }
 console.log('zz-exam-docx ABK template checks: ok');
