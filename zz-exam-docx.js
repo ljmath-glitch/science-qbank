@@ -96,7 +96,7 @@
   // 段落（照 zz-handout lib.P）：jc、sb/sa 段前後(pt)、ls 行距倍數、tabs(cm)、ind(cm)、style、kn keepNext、sect
   function P(content, o) {
     o = o || {};
-    const tabs = o.tabs ? `<w:tabs>${o.tabs.map((t) => `<w:tab w:val="${t.v || 'left'}" w:pos="${t.tw != null ? t.tw : TW(t.pos)}"/>`).join('')}</w:tabs>` : '';
+    const tabs = o.tabs ? `<w:tabs>${o.tabs.map((t) => `<w:tab w:val="${t.v || 'left'}"${t.leader ? ` w:leader="${t.leader}"` : ''} w:pos="${t.tw != null ? t.tw : TW(t.pos)}"/>`).join('')}</w:tabs>` : '';
     const line = `w:line="${Math.round((o.ls || 1) * 240)}" w:lineRule="auto"`;
     const bdr = o.bdr ? `<w:pBdr>${o.bdr}</w:pBdr>` : '';
     const ind = o.indTw ? `<w:ind w:left="${o.indTw.l || 0}" w:right="${o.indTw.r || 0}"${o.indTw.h ? ` w:hanging="${o.indTw.h}"` : ''}/>`
@@ -199,6 +199,8 @@
     s.push({ name: '單位', x: 4.4, y: 0.12, w: tw - 0.73, h: 0.4, ins: [0, 0, 0, 0], txt: P([R('TZU TZU', { font: F.codeB, s: 8, c: INK, sp: 3 }), R('　茲茲文教　輔導課', { font: [TNR, JF.reg], s: 8.5, c: G1 })]) });
     s.push({ name: '章節', x: 3.67, y: 0.85, w: tw, h: 1.0, ins: [0, 0, 0, 0], va: 'ctr', txt: P(R(title, { font: [TNR, JF.bold], s: fitPt(title, tw, 20, 11), c: INK })) });
     s.push({ name: '編號', x: 3.67, y: 1.85, w: tw, h: 0.52, ins: [0, 0, 0, 0], txt: P(R(m.code || '', { font: [TNR, JF.reg], s: 9, c: G1 })) });
+    // 姓名＋底線做成同一個文字方塊（「姓名」後接底線定位點），不會分開
+    s.push({ name: '姓名欄', x: W - 7.6, y: 1.85, w: 4.2, h: 0.6, ins: [0, 0, 0, 0], va: 'b', txt: P([R('姓名', { font: [TNR, JF.bold], s: 10.5, c: INK }), R('\t', { font: [TNR, JF.reg], s: 10.5 })], { tabs: [{ v: 'right', tw: TW(4.2), leader: 'underscore' }], sb: 0, sa: 0, ls: 1 }) });
     s.push(...scoreBox(W - 2.6, 0.12, 2.19));
     s.push(...rule2(2.62, W));
     return P(groupInline('ABK 卷頭', W, 2.91, s), { sa: 8 });
