@@ -5259,6 +5259,61 @@ const XULI_CHEM_SECMAP=(function(){const m={};const add=(hu,hs,n,ls)=>{m[hu+WZ_S
   add('C6 物質的基本結構','6-5 分子與化學式',6,'Unit 3 分子與化學式');
   return m;
 })();
+// ── 許力版 Ch5「5-2 熱量／5-3 比熱／5-5 熱對物質的影響」細分規則 ──
+// 5-2 熱量：只能是「水」或「同一種物質」的加熱、熱量流動、熱平衡（與比熱無關）。
+// 5-3 比熱：出現比熱，或不同物質（金屬、油、甘油、甲乙丙…各種物質）的加熱／混合／熱平衡。
+// 5-5 熱對物質的影響：單純的熔化、汽化、昇華等狀態變化吸放熱。
+// 題組以「同一份考卷同一題組」所有小題＋題組文章合併判斷，整組同進同出。
+const _XH={
+  spec:/比熱|熱容|cal\s*\/\s*\(?g|卡\s*[／\/]\s*克|J\s*\/\s*g|焦耳\s*[／\/]/,
+  oth:/銅|鐵|鋁|鉛|鋅|銀|錫|鎳|金屬|碳(?!排)|酒精(?!燈)|甘油|煤油|礦物油|食用油|沙拉油|(?<![鹽])油|沙|砂|石頭|岩石|木|玻璃|陶|空氣|鹽水|海水|液態氮|乾冰|某(?:種)?(?:物質|液體|金屬|固體|材質|物體)|此(?:物質|液體|金屬|固體)|不同(?:的)?(?:物質|材質|液體|金屬|固體)|[甲乙丙丁ABCD]{1,3}[、，及和與]?[甲乙丙丁ABCD]?[、，及和與]?[甲乙丙丁ABCD]?(?:兩|三|四|等)?(?:種|個|塊|杯)?(?:不同)?(?:的)?(?:物質|物體|液體|固體|金屬|材質|溶液)|(?:物質|物體)[甲乙丙丁ABCD]|[甲乙丙丁ABCD](?:、[甲乙丙丁ABCD])*(?:及[甲乙丙丁ABCD])?(?:兩|三|四)物(?![體質])|(?:兩|三|四|各)種(?:物質|物體|液體|固體|金屬|材質|溶液)|火鍋料|紅茶/,
+  state:/熔點|熔化|凝固|汽化|昇華|凝結|固液|液氣|三態|狀態變化/,
+  flow:/熱平衡|流動|流向|傳遞|傳到|吸熱|放熱|釋放熱量|熱量淨/,
+  stateAll:/熔點|熔化|凝固|汽化|氣化|昇華|凝結|固液|液氣|三態|狀態變化/,
+  notyet:/未達(?:到)?(?:熔點|沸點)/,
+  same:/相同材質|同一(?:種)?(?:材質|物質)|同種(?:材質|物質)|相同物質|相同的物質/,
+  diff:/不同(?:的)?(?:物質|材質|液體|金屬|固體)|不同種/
+};
+function _xhClean(s){return String(s||'').replace(/\{\{|\}\}/g,'').replace(/\s+/g,' ');}
+function _xhSplit(q){const m=q.match(/\(A\)|（A）|\bA\)/);return m?[q.slice(0,m.index),q.slice(m.index)]:[q,''];}
+function _xhLabelParts(stems,ops){
+  const st=stems.join(' ').replace(/\s+/g,''),op=ops.join(' '),q=st+' '+op;
+  if(_XH.spec.test(st))return '3';
+  if(_XH.oth.test(st)&&!(_XH.same.test(st)&&!_XH.diff.test(st)))
+    return (_XH.stateAll.test(q.replace(_XH.notyet,''))&&!_XH.spec.test(q))?'5':'3';
+  if(_XH.state.test(st.replace(_XH.notyet,''))&&!_XH.spec.test(q))return '5';
+  if(_XH.spec.test(op))return _XH.flow.test(st)?'2':'3';
+  if(_XH.state.test(op)&&/熔|沸|昇華|凝固|汽化/.test(st))return '5';
+  return '2';
+}
+// 個別題目的人工校正（單題；key=題目 id）：2＝5-2 熱量、3＝5-3 比熱、5＝5-5 熱對物質的影響
+const XULI_C5_OVR={'qmrkojx3jfn6s':'3','qmrug8kloqauv':'3','qmsegoc07hxpv':'5','q6e1d3f026cd6dd6539666c0c':'5','qbf4bb1b77f85183fd65b00c4':'3','qmxbhu6mupzay':'2','qmrug8klowhi8':'2','qmrkolktsgjd8':'2','qmxaoe587n14m':'2','qmrkojx3jiazi':'2','q847d983203fbb9ae92043c7a':'2','q2214ad9f9847bed61c2b5361':'2','qe13525e2f11703bd76947ff8':'2','q9ccda40a74e2e437e15a22d0':'2','q66c0d8548c1baf0ed45ac1e9':'2','qac21de244c6bc1d63ee67d5c':'2','q83cafe42b4edcc4f9afd566a':'2','qmx917fhs6053':'2','q709893f0e20b7f672cac380e':'2','q343f7f38e94527e22bba4926':'2','qmrug8klo1jsq':'2','qmx917fhsa7np':'2','qmsk2xf2w09sb':'3','qmx917fhspsy3':'3','qmrug6jvzatc4':'3','q11e0d0670a5788e9b61a2878':'3','q0835bc4a536598912492ecb1':'3','qmsk2xf2wj6bt':'3','qmx917fhsm171':'3','qmxapab3yklwe':'3'};
+let WZ_XH_GROUPS=null,WZ_XH_GSPEC={};
+function _wzXuliGroupRows(it){
+  let rows=[it];
+  if(it.groupId){
+    if(!WZ_XH_GROUPS){WZ_XH_GROUPS={};WZ_XH_GSPEC={};DB.forEach(r=>{if(r&&r.groupId&&r.type!=='passage'){const k=_wzGroupIdentity(r);(WZ_XH_GROUPS[k]=WZ_XH_GROUPS[k]||[]).push(r);}});}
+    rows=(WZ_XH_GROUPS[_wzGroupIdentity(it)]||[it]).slice();
+    const ps=PASSAGES[it.groupId];if(ps&&ps.exam===it.exam)rows.push(ps);
+  }
+  return rows;
+}
+function _wzXuliHeatKind(it){
+  const ov=XULI_C5_OVR[it.id];if(ov)return ov;
+  const st=[],op=[];
+  _wzXuliGroupRows(it).forEach(r=>{const p=_xhSplit(_xhClean(r.q));st.push(p[0]);op.push(p[1]);});
+  return _xhLabelParts(st,op);
+}
+// 題組跨章節時整組跟著「最後一章」走；但只要題組裡有 5-2 的小題、且題幹實際計算／討論比熱，整組歸 5-3 比熱。
+function _wzXuliGroupIsSpec(it){
+  if(!it.groupId)return false;
+  const k=_wzGroupIdentity(it);
+  if(WZ_XH_GSPEC[k]!==undefined)return WZ_XH_GSPEC[k];
+  const rows=_wzXuliGroupRows(it);
+  const has52=rows.some(r=>r.type!=='passage'&&r.unit==='C5 溫度與熱'&&r.sub==='5-2 熱量與比熱');
+  const st=rows.map(r=>_xhSplit(_xhClean(r.q))[0]).join(' ');
+  return (WZ_XH_GSPEC[k]=has52&&_XH.spec.test(st));
+}
 // 翰林一節在許力被拆成兩節時，依題目內容關鍵字細分；無需細分回 null（用 SECMAP 預設）。
 function _wzXuliRefine(it){
   const q=String(it.q||'')+' '+String(it.summary||''),u=it.unit,s=it.sub;  // 不看 kp：kp 是課綱條文，會含「顯微鏡／眼鏡／比熱」等字而誤判
@@ -5288,7 +5343,9 @@ function _wzXuliRefine(it){
     return null;
   }
   if(u==='C5 溫度與熱'&&s==='5-2 熱量與比熱'){
-    if(/比熱|熱平衡|cal\/g|卡\/克|混合|吸熱|放熱|水溫|末溫|熱容/.test(q))return mk(5,'5-3 比熱');
+    const k=_wzXuliHeatKind(it);
+    if(k==='3')return mk(5,'5-3 比熱');
+    if(k==='5')return mk(5,'5-5 熱對物質的影響');
     return null;
   }
   return null;
@@ -5322,6 +5379,9 @@ function _wzUS(it){
   }
   // 許力講義版僅有國八上「理化」(JB3) 的編排。
   if(WZ_SYLVER_CHEM==='xuli'&&book==='JB3'&&_wzFieldFor(rep,eu,es)==='理化'){
+    if(rep&&_wzXuliGroupIsSpec(rep))return {unit:XULI_CH[5],sub:'5-3 比熱'};
+    const ovc=rep&&XULI_C5_OVR[rep.id];
+    if(ovc)return {unit:XULI_CH[5],sub:ovc==='3'?'5-3 比熱':ovc==='5'?'5-5 熱對物質的影響':'5-2 熱量'};
     const sec=XULI_CHEM_SECMAP[eu+WZ_SEP+es];
     if(sec)return _wzXuliRefine(rep)||sec;
     const u2=XULI_CHEM_UNITMAP[eu];
@@ -5442,7 +5502,7 @@ function wzSetChemVer(btn,ver){
 // 依科目＋冊→大單元→子單元分組。國九第五、六冊同時有理化與地科，絕不可合成同一冊節點。
 function wzBuildTree(){
   // DB 可能剛剛經過匯入、編輯或刪除；每次重建範圍樹都使用新的題組索引。
-  WZ_GROUP_LATEST=null;
+  WZ_GROUP_LATEST=null;WZ_XH_GROUPS=null;WZ_XH_GSPEC={};
   const pool=_wzPool().filter(it=>!WZ_LEVEL||_wzLevelOf(it.book)===WZ_LEVEL);
   const byBook={};
   pool.forEach(it=>{
