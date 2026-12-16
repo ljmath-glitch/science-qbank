@@ -325,7 +325,7 @@
       const nxt = t.nextElementSibling, sw = nxt && nxt.classList.contains('zseg') ? nxt.getBoundingClientRect().width / zoom : 0;
       let w = target - x - (st.v === 'right' ? sw + 1 : st.v === 'center' ? sw / 2 + 1 : 0);
       t.style.width = Math.max(0, w) + 'px';
-      if (st.leader === 'underscore') t.style.borderBottom = '1px solid currentColor';   // 姓名後的底線（定位點前置字元）
+      if (st.leader === 'underscore') { t.style.borderBottom = '1px solid currentColor'; t.style.position = 'relative'; t.style.top = '4px'; }   // 姓名後的底線（定位點前置字元）
     });
   }
 
