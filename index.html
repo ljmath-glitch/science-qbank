@@ -4117,7 +4117,15 @@ function examRound(exam){if(!exam)return '';if(exam.includes('會考'))return '�
 /* ===== 渲染 ===== */
 function esc(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
 const _NEG_KW=/錯誤|不適當|不正確|不恰當|不合理|不完整|不符合|不成立|為非/g;
-function hlKw(s){return s.replace(_NEG_KW,'<span style="text-decoration-line:underline;text-decoration-style:double">$&</span>');}
+// 「錯誤／不正確／不合理…」只在「題幹句尾」加雙底線；選項、題幹中間出現都不加。
+// 題幹＝文字裡第一個「(A)…(B)…」選項區之前的部分（沒有選項區就整段）；關鍵字後面只能接結尾標點／括號／（多選）之類，之後就是題幹結束。
+const _NEG_END_RE=new RegExp('('+_NEG_KW.source+')(?=[」』）)】”’"\'\\s]*[？?。！!：:]?(?:[（(][^）)]{0,12}[）)])?[」』）)】”’"\'\\s]*$)');
+const _NEG_OPT_BLOCK=/(?:^|\n|\s)[(（][Aa][)）][\s\S]*?[(（][Bb][)）]/;
+function _negEndSpan(text){
+  const t=String(text==null?'':text),m=_NEG_OPT_BLOCK.exec(t),stem=m?t.slice(0,m.index):t;
+  const mm=_NEG_END_RE.exec(stem);return mm?{a:mm.index,b:mm.index+mm[1].length}:null;
+}
+function hlKw(s){const sp=_negEndSpan(s);return sp?s.slice(0,sp.a)+'<span style="text-decoration-line:underline;text-decoration-style:double">'+s.slice(sp.a,sp.b)+'</span>'+s.slice(sp.b):s;}
 // ── 人名／國家名偵測 ──
 const _COUNTRIES=new RegExp(
   '(古希臘|古羅馬|古埃及|古代中國|古巴比倫|'+
@@ -4127,9 +4135,9 @@ const _COUNTRIES=new RegExp(
   '埃及|南非|肯亞|奈及利亞|衣索比亞|摩洛哥|'+
   '美洲|巴西|阿根廷|墨西哥|加拿大|智利|秘魯|哥倫比亞|'+
   '澳洲|紐西蘭|以色列|伊朗|土耳其|沙烏地|巴基斯坦|孟加拉)','g');
-function _textSegs(text){
+function _textSegs(text,neg){   // neg：'end'（預設）＝只標題幹句尾；'none'＝選項、題組文章等，不標
   const markers=[];
-  _NEG_KW.lastIndex=0;text.replace(_NEG_KW,(m,off)=>markers.push({start:off,end:off+m.length,s:'d'}));
+  if(neg!=='none'){const sp=_negEndSpan(text);if(sp)markers.push({start:sp.a,end:sp.b,s:'d'});}
   _COUNTRIES.lastIndex=0;let m;
   while((m=_COUNTRIES.exec(text))!==null)markers.push({start:m.index,end:m.index+m[1].length,s:'s'});
   markers.sort((a,b)=>a.start-b.start);
@@ -4196,6 +4204,7 @@ function buildRichRuns(rawText,defaultSize,trFn,TextRunClass,UnderlineTypeClass)
   richTextSegs(rawText).forEach(seg=>{
     const plain=normalizeWordLatex(seg.t);
     const lines=plain.split('\n');
+    const _fo=lines.findIndex(l=>/^\s*[(（][A-Ea-e][)）]/.test(l)),lastStemLine=(_fo<0?lines.length:_fo)-1;
     const hasExplicit=seg.bold||seg.italic||seg.underline||seg.size||seg.color||seg.highlight;
     lines.forEach((line,li)=>{
       if(li>0)runs.push(new TextRunClass({break:1}));
@@ -4210,7 +4219,7 @@ function buildRichRuns(rawText,defaultSize,trFn,TextRunClass,UnderlineTypeClass)
         if(seg.highlight){const hn=HL_NAME[seg.highlight.replace('#','')];if(hn)opts.highlight=hn;}
         runs.push(trFn(opts));
       }else{
-        _textSegs(line).forEach(s2=>{
+        _textSegs(line,li===lastStemLine?'end':'none').forEach(s2=>{
           if(!s2.t)return;
           const ul=s2.s==='d'?{type:UnderlineTypeClass.DOUBLE}:s2.s==='s'?{type:UnderlineTypeClass.SINGLE}:undefined;
           runs.push(trFn({text:s2.t,size:defaultSize,...(ul?{underline:ul}:{})}));
@@ -9497,8 +9506,8 @@ const PRE_OPT_COL_OPEN='',PRE_OPT_COL_CLOSE='';
 // 底線規則（錯誤／不正確…雙底線、國名單底線）的 Word 標記：render 後拆成獨立帶底線的 run。
 // 注意：不可與既有的私用字元哨兵重複（選項 tab \uE012、答案 \uE013/\uE014、欄數 \uE015/\uE016、圖錨點 \uE017），否則會被誤當底線標記吃掉。
 const UL_DOUBLE_OPEN='\uE020',UL_SINGLE_OPEN='\uE021',UL_CLOSE='\uE022';
-function _markUnderlineKeywords(text){
-  return _textSegs(String(text||'')).map(s=>s.s==='d'?UL_DOUBLE_OPEN+s.t+UL_CLOSE:s.s==='s'?UL_SINGLE_OPEN+s.t+UL_CLOSE:s.t).join('');
+function _markUnderlineKeywords(text,neg){
+  return _textSegs(String(text||''),neg).map(s=>s.s==='d'?UL_DOUBLE_OPEN+s.t+UL_CLOSE:s.s==='s'?UL_SINGLE_OPEN+s.t+UL_CLOSE:s.t).join('');
 }
 // render 後：把標記處拆成獨立 run，rPr 沿用所在 run 並加上 <w:u>；最後清掉任何殘留標記。
 function _tplApplyUnderlines(xml){
@@ -10997,7 +11006,7 @@ async function _zzExamSpec(kind,opts){
         if(ps&&(ps.q||(ps.imgs||[]).length)){
           const r=groupRanges.get(it.groupId);
           const text=_tplQuestionText(ps,false).replace(/^\s*◎\s*/,'').replace(/^閱讀下文[，,]?回答第.{0,12}題[：:]?\s*/,'');
-          passage={gid:it.groupId,range:r?(r.first===r.last?String(r.first):r.first+'～'+r.last):'',text:_markUnderlineKeywords(text),imgs:await _zzImages(ps.imgs,kind,'P'+String(it.groupId).replace(/[^A-Za-z0-9]/g,'')),src:srcOf(it)};
+          passage={gid:it.groupId,range:r?(r.first===r.last?String(r.first):r.first+'～'+r.last):'',text:_markUnderlineKeywords(text,'none'),imgs:await _zzImages(ps.imgs,kind,'P'+String(it.groupId).replace(/[^A-Za-z0-9]/g,'')),src:srcOf(it)};
         }
       }
       // 非選擇題，或題組裡沒有選項的填充／計算小題：用「N.」題號、不印「(　　)」
@@ -11005,7 +11014,7 @@ async function _zzExamSpec(kind,opts){
       const sp0=_zzSplitChoice(raw);
       const open=k==='nonchoice'||(sp0.options.length<2&&/^[填計]$/.test(String(it.type||'')));
       const sp=open?{stem:_tplQuestionText(it,false),options:[]}:sp0;
-      items.push({id:it.id,no:qno,kind:open?'open':'choice',stem:_markUnderlineKeywords(sp.stem),options:sp.options.map(_markUnderlineKeywords),layout:PAPER_LAYOUT_DRAFT[it.id]||{},
+      items.push({id:it.id,no:qno,kind:open?'open':'choice',stem:_markUnderlineKeywords(sp.stem),options:sp.options.map(o=>_markUnderlineKeywords(o,'none')),layout:PAPER_LAYOUT_DRAFT[it.id]||{},
         ans:normalizeWordLatex(String(it.ans||'').trim()),sol:normalizeWordLatex(String(it.sol||'').trim()),imgs:await _zzImages(it.imgs,kind,String(it.id).replace(/[^A-Za-z0-9]/g,'')),passage,lines:String(it.type)==='計'?4:0,src:k!=='group'?srcOf(it):''});
     }
     const sc=kind!=='golden'?wzKindScore(k,items.length):null;
