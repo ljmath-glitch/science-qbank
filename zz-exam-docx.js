@@ -194,13 +194,13 @@
     const title = String(m.chapter || '').split('\n').map((x) => x.trim()).filter(Boolean).join('　');   // 多章合併：同一行
     const tw = W - 6.5;
     s.push(slab(0, 0, 3.35, 2.45));
-    s.push({ name: '卷種字母', x: 0, y: 0, w: 2.83, h: 2.45, ins: [0, 0, 0, 0], va: 'ctr', txt: P([R(kind, { font: [TNR, JF.reg], s: 50, c: '#FFFFFF' }), '<w:r><w:br/></w:r>', R(kind + ' 卷', { font: [TNR, JF.reg], s: 10, c: '#FFFFFF' })], { jc: 'center', sb: 0, sa: 0, ls: 1 }) });
+    s.push({ name: '卷種字母', x: 0, y: 0, w: 2.83, h: 2.45, ins: [0, 0, 0, 0], va: 'ctr', txt: P(R(kind, { font: [TNR, JF.reg], s: 50, c: '#FFFFFF' }), { jc: 'center', sb: 0, sa: 0, ls: 1 }) + P(R(kind + ' 卷', { font: [TNR, JF.reg], s: 10, c: '#FFFFFF' }), { jc: 'center', sb: 0, sa: 0, ls: 1 }) });   // 兩個段落（不用換行）：預覽與 Word 的行高才一致，A 不會被擠歪、A 卷不會被擠掉
     s.push(...logo(3.67, 0.02, 0.64));
     s.push({ name: '單位', x: 4.4, y: 0.12, w: tw - 0.73, h: 0.4, ins: [0, 0, 0, 0], txt: P([R('TZU TZU', { font: F.codeB, s: 8, c: INK, sp: 3 }), R('　茲茲文教　輔導課', { font: [TNR, JF.reg], s: 8.5, c: G1 })]) });
     s.push({ name: '章節', x: 3.67, y: 0.85, w: tw, h: 1.0, ins: [0, 0, 0, 0], va: 'ctr', txt: P(R(title, { font: [TNR, JF.bold], s: fitPt(title, tw, 20, 11), c: INK })) });
     s.push({ name: '編號', x: 3.67, y: 1.85, w: tw, h: 0.52, ins: [0, 0, 0, 0], txt: P(R(m.code || '', { font: [TNR, JF.reg], s: 9, c: G1 })) });
     // 姓名＋底線做成同一個文字方塊（「姓名」後接底線定位點），不會分開
-    s.push({ name: '姓名欄', x: W - 7.6, y: 1.85, w: 4.2, h: 0.6, ins: [0, 0, 0, 0], va: 'b', txt: P([R('姓名', { font: [TNR, JF.bold], s: 10.5, c: INK }), R('\t', { font: [TNR, JF.reg], s: 10.5 })], { tabs: [{ v: 'right', tw: TW(4.2), leader: 'underscore' }], sb: 0, sa: 0, ls: 1 }) });
+    s.push({ name: '姓名欄', x: W - 7.6, y: 1.85, w: 4.2, h: 0.6, ins: [0, 0, 0, 0], va: 'b', txt: P([R('姓名　', { font: [TNR, JF.bold], s: 10.5, c: INK }), R('\t', { font: [TNR, JF.reg], s: 18, c: INK })], { tabs: [{ v: 'right', tw: TW(4.2), leader: 'underscore' }], sb: 0, sa: 0, ls: 1 }) });
     s.push(...scoreBox(W - 2.6, 0.12, 2.19));
     s.push(...rule2(2.62, W));
     return P(groupInline('ABK 卷頭', W, 2.91, s), { sa: 8 });
