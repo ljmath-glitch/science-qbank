@@ -124,7 +124,7 @@
       if (kid(ppr, 'keepNext')) o.kn = true; if (kid(ppr, 'keepLines')) o.kl = true; if (kid(ppr, 'pageBreakBefore')) o.pb = true;
       const sh = kid(ppr, 'shd'); if (sh) o.shd = hex(wa(sh, 'fill'));
       const bd = kid(ppr, 'pBdr'); if (bd) { o.rawBdr = new XMLSerializer().serializeToString(bd); o.bdr = {}; [...bd.children].forEach((b) => { o.bdr[b.localName] = { w: +wa(b, 'sz') / 8, space: +wa(b, 'space') || 0, color: hex(wa(b, 'color')) || '#000' }; }); }
-      const tb = kid(ppr, 'tabs'); if (tb) kids(tb, 'tab').forEach((t) => { const pos = +wa(t, 'pos'), v = wa(t, 'val'); o.tabs = o.tabs.filter((x) => x.pos !== pos); if (v !== 'clear') o.tabs.push({ pos, v }); });
+      const tb = kid(ppr, 'tabs'); if (tb) kids(tb, 'tab').forEach((t) => { const pos = +wa(t, 'pos'), v = wa(t, 'val'); o.tabs = o.tabs.filter((x) => x.pos !== pos); if (v !== 'clear') o.tabs.push({ pos, v, leader: wa(t, 'leader') || '' }); });
       const np = kid(ppr, 'numPr'); if (np) o.numId = wa(kid(np, 'numId'), 'val');
       const mk = kid(ppr, 'rPr'); if (mk) o.mark = rprOf(mk);
       const sc = kid(ppr, 'sectPr'); if (sc) o.sect = sc;
@@ -286,7 +286,7 @@
           const t = c.textContent;
           if (n.parentNode && n.parentNode.localName === 'fldSimple' && /PAGE/.test(n.parentNode.getAttribute('w:instr') || '')) { const s = document.createElement('span'); s.style.cssText = rStyle(rr); s.textContent = String(ctx.pageNo || 1); seg.appendChild(s); return; }
           const s = document.createElement('span'); s.style.cssText = rStyle(rr) + (isHK(rr) && /[\u3000-\u9fff\uff00-\uffef]/.test(t) ? `line-height:${HK_LH};` : '');   // 華康中圓體：Word 單行高＝字級×1.3，瀏覽器依 hhea 算只有約 1.0～1.16，行距會偏小、一頁多塞題；寫死跟 Word 一樣
-          if (t === '') s.textContent = '​'; else { fillAutoSpace(s, t, lastCh); lastCh = t.replace(/\s+$/, '').slice(-1) || lastCh; if (/\s$/.test(t)) lastCh = ' '; }
+          if (t === '') s.textContent = '​'; else if (ctx.math && /\$[^$]+\$/.test(t) && ctx.math(t, s)) { lastCh = ''; } else { fillAutoSpace(s, t, lastCh); lastCh = t.replace(/\s+$/, '').slice(-1) || lastCh; if (/\s$/.test(t)) lastCh = ' '; }
           seg.appendChild(s); any = true;
         } else if (c.localName === 'tab') {
           const tb = document.createElement('span'); tb.className = 'ztab'; tb.style.cssText = `font-size:${(rr.sz || 10) * PX_PT}px;`; div.appendChild(tb); div._zz.hasTabs = true; lastCh = ''; newSeg();
@@ -325,6 +325,7 @@
       const nxt = t.nextElementSibling, sw = nxt && nxt.classList.contains('zseg') ? nxt.getBoundingClientRect().width / zoom : 0;
       let w = target - x - (st.v === 'right' ? sw + 1 : st.v === 'center' ? sw / 2 + 1 : 0);
       t.style.width = Math.max(0, w) + 'px';
+      if (st.leader === 'underscore') t.style.borderBottom = '1px solid currentColor';   // 姓名後的底線（定位點前置字元）
     });
   }
 
@@ -390,7 +391,7 @@
     const measure = document.createElement('div'); measure.className = 'zzmeasure'; host.appendChild(measure);
     const ratioCache = {};
     const ratio = (r) => { const f = famCss(r.ascii, r.east); if (ratioCache[f]) return ratioCache[f]; const s = document.createElement('span'); s.style.cssText = `font-family:${f};font-size:100px;line-height:normal;position:absolute;white-space:nowrap`; s.textContent = '國Ag'; measure.appendChild(s); let v = s.getBoundingClientRect().height / 100 || 1.3; if (isHK(r)) v = Math.max(v, HK_LH); measure.removeChild(s); return (ratioCache[f] = v) / 1; };
-    const ctx = { S, nums, media: mediaUrl, counters: {}, showHidden: !!opts.showHidden, ratio: (r) => 1 / 1 * (1), colW: bodyW };
+    const ctx = { S, nums, media: mediaUrl, counters: {}, math: opts.renderMath || null, showHidden: !!opts.showHidden, ratio: (r) => 1 / 1 * (1), colW: bodyW };
     // line-height 倍數：Word 的「多行 N」＝ N × 字型自然行高；CSS 的 unitless 是 N × 字級，所以乘上自然行高比
     ctx.ratio = ratio;
     // 解析內文成區段
