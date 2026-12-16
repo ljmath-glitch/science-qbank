@@ -1459,7 +1459,7 @@
     <span class="pv-tool-group pv-editonly"><button type="button" class="math-btn" id="pvAnsToggle" onmousedown="event.preventDefault()" onclick="togglePvAnswers()">答案</button><button type="button" class="math-btn" id="pvSolToggle" onmousedown="event.preventDefault()" onclick="togglePvSolutions()">詳解</button></span>
     <span class="pv-edit-label" id="pvEditLabel"></span>
   </div>
-<div id="pvRibbon" class="pv-ribbon noprint" role="toolbar" aria-label="編輯功能區"><div class="rb-g"><button type="button" class="rb" data-act="undo" title="復原（Ctrl/Cmd+Z）：文字、圖片、排序、版面都能復原"><b>↶</b><span>復原</span></button><button type="button" class="rb" data-act="redo" title="重做（Ctrl+Y／Shift+Ctrl+Z）"><b>↷</b><span>重做</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="bold" data-need="ed" title="粗體（Ctrl+B）"><b>B</b><span>粗體</span></button><button type="button" class="rb" data-act="italic" data-need="ed" title="斜體（Ctrl+I）"><b>I</b><span>斜體</span></button><button type="button" class="rb" data-act="underline" data-need="ed" title="底線（Ctrl+U）"><b>U</b><span>底線</span></button><button type="button" class="rb" data-act="sup" data-need="ed" title="選取文字後變上標"><b>x²</b><span>上標</span></button><button type="button" class="rb" data-act="sub" data-need="ed" title="選取文字後變下標"><b>x₂</b><span>下標</span></button><select id="rbSize" class="rb-sel" data-need="ed" title="字級（選取文字後套用）"><option value="">字級</option><option value="9">9pt</option><option value="10">10pt</option><option value="11">11pt</option><option value="12">12pt</option><option value="14">14pt</option><option value="16">16pt</option><option value="18">18pt</option><option value="20">20pt</option></select><button type="button" class="rb" data-act="strike" data-need="ed" title="刪除線"><b>S</b><span>刪除線</span></button><label class="rb rb-col" title="文字顏色（選取文字後套用）"><b style="color:#c0392b">A</b><input id="rbColor" type="color" value="#c0392b"></label><button type="button" class="rb" data-act="clear" data-need="ed" title="清除選取文字的格式"><b>Tx</b><span>清除格式</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="eq" data-need="ed" title="在游標處插入公式（開啟茲茲數學工具）；游標選到公式則是編輯公式"><b>ƒ(x)</b><span>公式</span></button><button type="button" class="rb" data-act="chars" data-need="ed" title="公式與符號面板（選項、單位、箭頭、℃ 等）"><b>Ω</b><span>符號</span></button><button type="button" class="rb" data-act="mtfig" data-need="q" title="用茲茲數學工具畫圖，加到目前題目／題組（直接存回題庫）"><b>✎</b><span>插入繪圖</span></button><button type="button" class="rb" data-act="mtedit" data-need="q" title="回編目前題目／題組裡用數學工具畫的圖"><b>✐</b><span>編輯繪圖</span></button><button type="button" class="rb" data-act="imgadd" data-need="q" title="在目前題目加入圖片檔"><b>🖼</b><span>插入圖檔</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="img-left" data-need="img" title="圖片靠左"><b>⬅</b><span>靠左</span></button><button type="button" class="rb" data-act="img-center" data-need="img" title="圖片置中"><b>⬌</b><span>置中</span></button><button type="button" class="rb" data-act="img-right" data-need="img" title="圖片靠右"><b>➡</b><span>靠右</span></button><label class="rb-w" title="圖片寬度（px）"><input id="rbImgW" type="number" min="20" max="600" step="1" data-need="img" disabled><em>px</em></label><button type="button" class="rb" data-act="img-reset" data-need="img" title="還原圖片預設大小與置中"><b>↺</b><span>還原</span></button><button type="button" class="rb" data-act="img-del" data-need="img" title="刪除選取的圖片（Delete）"><b>🗑</b><span>刪除</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="opt-four" data-need="q" title="選項一行四欄"><b>▥</b><span>四欄</span></button><button type="button" class="rb" data-act="opt-two" data-need="q" title="選項兩欄兩列"><b>▤</b><span>兩欄</span></button><button type="button" class="rb" data-act="opt-one" data-need="q" title="選項直列"><b>☰</b><span>直列</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="break" data-need="q" title="這題前面換頁"><b>↵</b><span>此題前換頁</span></button><button type="button" class="rb" data-act="keep" data-need="q" title="這題不要跨頁"><b>⧉</b><span>不跨頁</span></button><button type="button" class="rb" data-act="layout-reset" data-need="q" title="還原這題版面設定"><b>⟲</b><span>還原版面</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="up" data-need="q" title="上移一題"><b>▲</b><span>上移</span></button><button type="button" class="rb" data-act="down" data-need="q" title="下移一題"><b>▼</b><span>下移</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="ans" title="顯示／隱藏答案（可就地編輯）"><b>答</b><span>答案</span></button><button type="button" class="rb" data-act="sol" title="顯示／隱藏詳解（可就地編輯）"><b>解</b><span>詳解</span></button></div></div>
+<div id="pvRibbon" class="pv-ribbon noprint" role="toolbar" aria-label="編輯功能區"><div class="rb-g"><button type="button" class="rb" data-act="undo" title="復原（Ctrl/Cmd+Z）：文字、圖片、排序、版面都能復原"><b>↶</b><span>復原</span></button><button type="button" class="rb" data-act="redo" title="重做（Ctrl+Y／Shift+Ctrl+Z）"><b>↷</b><span>重做</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="bold" data-need="ed" title="粗體（Ctrl+B）"><b>B</b><span>粗體</span></button><button type="button" class="rb" data-act="italic" data-need="ed" title="斜體（Ctrl+I）"><b>I</b><span>斜體</span></button><button type="button" class="rb" data-act="underline" data-need="ed" title="底線（Ctrl+U）"><b>U</b><span>底線</span></button><button type="button" class="rb" data-act="sup" data-need="ed" title="選取文字後變上標"><b>x²</b><span>上標</span></button><button type="button" class="rb" data-act="sub" data-need="ed" title="選取文字後變下標"><b>x₂</b><span>下標</span></button><select id="rbSize" class="rb-sel" data-need="ed" title="字級（選取文字後套用）"><option value="">字級</option><option value="9">9pt</option><option value="10">10pt</option><option value="11">11pt</option><option value="12">12pt</option><option value="14">14pt</option><option value="16">16pt</option><option value="18">18pt</option><option value="20">20pt</option></select><button type="button" class="rb" data-act="strike" data-need="ed" title="刪除線"><b>S</b><span>刪除線</span></button><label class="rb rb-col" title="文字顏色（選取文字後套用）"><b style="color:#c0392b">A</b><input id="rbColor" type="color" value="#c0392b"></label><button type="button" class="rb" data-act="clear" data-need="ed" title="清除選取文字的格式"><b>Tx</b><span>清除格式</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="eq" data-need="ed" title="在游標處插入公式（開啟茲茲數學工具）；游標選到公式則是編輯公式"><b>ƒ(x)</b><span>公式</span></button><button type="button" class="rb" data-act="chars" data-need="ed" title="公式與符號面板（選項、單位、箭頭、℃ 等）"><b>Ω</b><span>符號</span></button><button type="button" class="rb" data-act="mtfig" data-need="q" title="用茲茲數學工具畫圖，加到目前題目／題組（直接存回題庫）"><b>✎</b><span>插入繪圖</span></button><button type="button" class="rb" data-act="mtedit" data-need="q" title="回編目前題目／題組裡用數學工具畫的圖"><b>✐</b><span>編輯繪圖</span></button><button type="button" class="rb" data-act="imgadd" data-need="q" title="在目前題目加入圖片檔"><b>🖼</b><span>插入圖檔</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="img-left" data-need="img" title="圖片靠左"><b>⬅</b><span>靠左</span></button><button type="button" class="rb" data-act="img-center" data-need="img" title="圖片置中"><b>⬌</b><span>置中</span></button><button type="button" class="rb" data-act="img-right" data-need="img" title="圖片靠右"><b>➡</b><span>靠右</span></button><label class="rb-w" title="圖片寬度（px）"><input id="rbImgW" type="number" min="20" max="600" step="1" data-need="img" disabled><em>px</em></label><button type="button" class="rb" data-act="img-edit" data-need="img" title="用茲茲數學工具回編這張圖（圖檔請用「更換」）"><b>✐</b><span>編輯圖片</span></button><button type="button" class="rb" data-act="img-swap" data-need="img" title="用新的圖檔換掉這張圖（大小與位置不變）"><b>⇄</b><span>更換圖片</span></button><button type="button" class="rb" data-act="img-reset" data-need="img" title="還原圖片預設大小與置中"><b>↺</b><span>還原</span></button><button type="button" class="rb" data-act="img-del" data-need="img" title="刪除選取的圖片（Delete）"><b>🗑</b><span>刪除</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="opt-four" data-need="q" title="選項一行四欄"><b>▥</b><span>四欄</span></button><button type="button" class="rb" data-act="opt-two" data-need="q" title="選項兩欄兩列"><b>▤</b><span>兩欄</span></button><button type="button" class="rb" data-act="opt-one" data-need="q" title="選項直列"><b>☰</b><span>直列</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="break" data-need="q" title="這題前面換頁"><b>↵</b><span>此題前換頁</span></button><button type="button" class="rb" data-act="keep" data-need="q" title="這題不要跨頁"><b>⧉</b><span>不跨頁</span></button><button type="button" class="rb" data-act="layout-reset" data-need="q" title="還原這題版面設定"><b>⟲</b><span>還原版面</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="up" data-need="q" title="上移一題"><b>▲</b><span>上移</span></button><button type="button" class="rb" data-act="down" data-need="q" title="下移一題"><b>▼</b><span>下移</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="ans" title="顯示／隱藏答案（可就地編輯）"><b>答</b><span>答案</span></button><button type="button" class="rb" data-act="sol" title="顯示／隱藏詳解（可就地編輯）"><b>解</b><span>詳解</span></button></div></div>
   <div class="pv-latex-help noprint" id="pvLatexHelp"><div class="pv-latex-card"><div class="pv-latex-head"><b>公式／Word 輸入小抄</b><button class="pv-latex-close" onclick="togglePvLatexHelp(false)" title="收合">×</button></div><p>題庫儲存與網頁顯示請用 LaTeX，公式外面加單個錢號，例如 <code>$v=\\frac{d}{t}$</code>。若要在 Word 本身編輯公式：先按 <code>Alt</code>＋<code>=</code> 建立公式框，再貼上錢號內的 LaTeX 內容。</p><div class="pv-latex-grid"><b>分數</b><code>$\\frac{分子}{分母}$</code><b>上／下標</b><code>$x^{2}$、$H_2O$</code><b>單位與文字</b><code>$30\\text{ m/s}$</code><b>化學式</b><code>$\\mathrm{Cu^{2+}}$</code><b>反應箭頭</b><code>$A\\rightarrow B$</code><b>箭頭條件</b><code>$A\\xrightarrow[下方]{\\text{上方}}B$</code><b>希臘字母</b><code>$\\alpha$、$\\Delta$</code><b>溫度</b><code>$25\\,{}^\\circ\\mathrm{C}$、$95\\,{}^\\circ\\mathrm{F}$</code></div></div></div>
   <div class="pv-char-panel noprint" id="pvCharPanel"></div>
   <div class="pv-sheet" id="pvSheet"></div>
@@ -11073,12 +11073,28 @@ async function _zzPreviewDocs(){
   if(mode==='full'||mode==='both_full')docs.push({label:'解析卷',parts:ZZExam.buildParts(_zzSolutionSpec().spec)});
   return docs;
 }
+// Word 預覽：文字裡的 $…$ 先畫成算式再排版（匯出的 Word 檔內容不變，仍是 $…$ 供 MathType 轉換）；點進去編輯時才顯示原始 LaTeX
+function _pvMathInto(text,span){
+  if(!window.katex)return false;
+  try{
+    const spans=typeof _mtMathSpans==='function'?_mtMathSpans(text):[];if(!spans.length)return false;
+    let html='',pos=0;
+    spans.forEach(sp=>{
+      const w=sp.display?2:1;
+      html+=esc(text.slice(pos,sp.a));
+      const latex=text.slice(sp.a+w,sp.b-w).replace(/[\r\n]+/g,' ').trim();
+      const l=typeof fixTexTypos==='function'?fixTexTypos(latex):latex;
+      html+=katex.renderToString(l,{throwOnError:false,displayMode:false});pos=sp.b;
+    });
+    html+=esc(text.slice(pos));span.innerHTML=html;return true;
+  }catch(e){return false;}
+}
 function _zzRenderDocs(docs){
   // 必須在「已掛進頁面」的容器裡排版，瀏覽器才量得到寬度（Tab 定位、分頁都靠實際量測）：先畫在畫面外的隱形容器，排完再把整頁取出。
   const off=document.createElement('div');off.style.cssText='position:absolute;left:-99999px;top:0;visibility:hidden;width:1200px;';document.body.appendChild(off);
   const out=[];
   try{
-    docs.forEach(d=>{const sub=document.createElement('div');off.appendChild(sub);const r=ZZDocHtml.render(d.parts,sub,{showHidden:!!(PV_SHOW_ANS||PV_SHOW_SOL)});(r.pageEls||[]).forEach((el,i)=>out.push({el,label:d.label,idx:i+1,of:r.pages}));});
+    docs.forEach(d=>{const sub=document.createElement('div');off.appendChild(sub);const r=ZZDocHtml.render(d.parts,sub,{showHidden:!!(PV_SHOW_ANS||PV_SHOW_SOL),renderMath:_pvMathInto});(r.pageEls||[]).forEach((el,i)=>out.push({el,label:d.label,idx:i+1,of:r.pages}));});
     out.forEach(o=>o.el.parentNode&&o.el.parentNode.removeChild(o.el));
   }finally{document.body.removeChild(off);}
   return out;
@@ -11255,7 +11271,7 @@ function _edField(S,key){return S.fields.find(f=>f.key===key);}
 function _edMakeField(S,key,raw,cls){
   const el=document.createElement('div');
   el.className='zz-ed-f'+(cls?' '+cls:'');el.contentEditable='true';el.spellcheck=false;el.dataset.f=key;
-  el.innerHTML=_edRawToHtml(raw,_edChipHtml);
+  el.innerHTML=_edRawToHtml(raw,(l,d)=>esc((d?'$$':'$')+l+(d?'$$':'$')));   // 編輯時顯示 LaTeX 原文；離開編輯後預覽才畫成算式
   const f={key,el,dirty:false,orig:String(raw==null?'':raw)};S.fields.push(f);return f;
 }
 async function _edOpen(tg,pt,where){
@@ -11576,13 +11592,15 @@ let _PVIMG=null;
 function _pvImgFind(tag){const k=tag.lastIndexOf('_');if(k<0)return null;const qid=tag.slice(0,k),idx=+tag.slice(k+1);if(/^P[A-Za-z0-9]/.test(qid)&&!DB.some(x=>String(x.id).replace(/[^A-Za-z0-9]/g,'')===qid)){const g=Object.keys(PASSAGES).find(x=>'P'+String(x).replace(/[^A-Za-z0-9]/g,'')===qid),ps=g&&PASSAGES[g];return ps&&ps.imgs&&ps.imgs[idx]?{it:ps,idx,passage:true}:null;}const it=DB.find(x=>String(x.id).replace(/[^A-Za-z0-9]/g,'')===qid);return it&&it.imgs&&it.imgs[idx]?{it,idx}:null;}
 function _pvImgClose(){if(_PVIMG){_PVIMG.box.remove();_PVIMG=null;}const p=document.querySelector('.zz-prompt');if(p)p.remove();_edRibbonSync();}
 function _pvImgPlace(){if(!_PVIMG)return;if(!_PVIMG.el.isConnected){_PVIMG.box.style.display='none';return;}_PVIMG.box.style.display='';const r=_PVIMG.el.getBoundingClientRect(),b=_PVIMG.box;b.style.left=r.left+'px';b.style.top=r.top+'px';b.style.width=r.width+'px';b.style.height=r.height+'px';}
+(function(){const st=document.createElement('style');st.textContent='#pvImgBox .pvib-act{position:absolute;left:0;top:-30px;display:flex;gap:4px;z-index:3}#pvImgBox .pvib-act button{font:600 12px/1 system-ui,sans-serif;padding:6px 9px;border:1px solid #850103;background:#fff;color:#850103;border-radius:6px;cursor:pointer;pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.18)}#pvImgBox .pvib-act button:hover{background:#850103;color:#fff}';document.head.appendChild(st);})();
 function _pvImgSelect(el){
   _pvImgClose();const f=_pvImgFind(el.dataset.zzimg||'');if(!f)return;
   const box=document.createElement('div');box.id='pvImgBox';
-  box.innerHTML=['nw','n','ne','e','se','s','sw','w'].map(c=>'<i class="pvib-h pvib-'+c+'" data-c="'+c+'"></i>').join('')+'<span class="pvib-badge"></span>';
+  box.innerHTML=['nw','n','ne','e','se','s','sw','w'].map(c=>'<i class="pvib-h pvib-'+c+'" data-c="'+c+'"></i>').join('')+'<span class="pvib-badge"></span><span class="pvib-act"><button type="button" data-a="edit" title="用數學工具回編這張圖">✐ 編輯</button><button type="button" data-a="swap" title="換成新的圖檔">⇄ 更換</button></span>';
   document.body.appendChild(box);
   const al=f.it.imgs[f.idx].zzalign||'center';
   _PVIMG={el,box,tag:el.dataset.zzimg,al,keep:true};_pvImgPlace();
+  box.querySelectorAll('.pvib-act button').forEach(b=>{b.onpointerdown=ev=>ev.stopPropagation();b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();if(b.dataset.a==='edit')edImgEdit();else edImgSwap();};});
   const badge=box.querySelector('.pvib-badge'),base0=+el.dataset.w0||el.offsetWidth;
   const showB=(w,h)=>{badge.textContent=Math.round(w)+' × '+Math.round(h)+' px';};
   showB(base0,base0*el.offsetHeight/(el.offsetWidth||1));
@@ -11605,6 +11623,33 @@ async function _edImgMutate(fn,keep){
 }
 function _pvImgSave(patch){return _edImgMutate((imgs,i)=>_edImgsPatch(imgs,i,patch));}
 function edImgAlign(a){if(_PVIMG)_pvImgSave({zzalign:a});}
+// 選取圖片後：編輯＝用數學工具回編（只限用數學工具畫的圖）；更換＝選新圖檔換掉，大小與對齊維持不變
+async function edImgEdit(){
+  if(!_PVIMG)return;const f=_pvImgFind(_PVIMG.tag);if(!f)return;const im=f.it.imgs[f.idx];
+  if(!_mtHas(im)){_edToast('這張是圖檔，不是用數學工具畫的；要換圖請按「更換圖片」');return;}
+  if(!_mtReady())return;
+  const r=await MTEmbed.open('fig',{config:im.mt.config,figureId:im.mt.figureId});
+  if(r.status!=='done'){_mtNotify(r);return;}
+  if(!_PVIMG||(f.it.imgs||[])[f.idx]!==im){_edToast('題目在數學工具開啟期間已變動，未更新這張圖');return;}
+  const up=await _uploadImgDataURL(r.png,f.passage?f.it.groupId:f.it.id,f.idx);
+  if(up.error){alert('圖片上傳失敗：'+(up.error.message||up.error)+'\n（題庫資料未變更）');return;}
+  await _edImgMutate((imgs,i)=>_edImgsPatch(imgs,i,{src:up.url,mt:_mtMeta(r)}));
+}
+function edImgSwap(){
+  if(!_PVIMG)return;const tag=_PVIMG.tag;
+  const input=document.createElement('input');input.type='file';input.accept='image/*';
+  input.onchange=async()=>{
+    const file=input.files&&input.files[0];if(!file)return;
+    try{
+      const f=_pvImgFind(tag);if(!f){_edToast('找不到這張圖');return;}
+      const src=await compress(await fileToDataURL(file),IMG_MAXW);
+      const up=await _uploadImgDataURL(src,f.passage?f.it.groupId:f.it.id,f.idx);
+      if(up.error){alert('圖片上傳失敗：'+(up.error.message||up.error)+'\n（題庫資料未變更）');return;}
+      await _edImgMutate((imgs,i)=>_edImgsPatch(imgs,i,{src:up.url,mt:null}));
+    }catch(e){alert('換圖失敗：'+(e.message||e));}
+  };
+  input.click();
+}
 function edImgReset(){if(_PVIMG)_pvImgSave({zzw:null,zzalign:null});}
 function edImgWidth(v){const n=Math.round(Number(v));if(_PVIMG&&n>0)_pvImgSave({zzw:_edClampZzw(n)});}
 // Word 式小提示（不用 alert／confirm）：Enter＝刪除、Esc＝取消
@@ -11707,7 +11752,7 @@ function _edStatusCount(){
 // ── 功能區按鈕對應 ──
 (function(){
   const A={undo:()=>edUndo(),redo:()=>edRedo(),bold:()=>edFmt('bold'),italic:()=>edFmt('italic'),underline:()=>edFmt('underline'),sup:()=>edSupSub('^'),sub:()=>edSupSub('_'),eq:()=>edInsertEq(),
-    'img-left':()=>edImgAlign('left'),'img-center':()=>edImgAlign('center'),'img-right':()=>edImgAlign('right'),'img-reset':()=>edImgReset(),'img-del':()=>edImgDelete(),strike:()=>edFmt('strikeThrough'),clear:()=>edClearFmt(),chars:()=>edToggleChars(),mtfig:()=>edMt('fig'),mtedit:()=>edMt('edit'),imgadd:()=>edAddImage(),
+    'img-left':()=>edImgAlign('left'),'img-center':()=>edImgAlign('center'),'img-right':()=>edImgAlign('right'),'img-reset':()=>edImgReset(),'img-del':()=>edImgDelete(),'img-edit':()=>edImgEdit(),'img-swap':()=>edImgSwap(),strike:()=>edFmt('strikeThrough'),clear:()=>edClearFmt(),chars:()=>edToggleChars(),mtfig:()=>edMt('fig'),mtedit:()=>edMt('edit'),imgadd:()=>edAddImage(),
     'opt-four':()=>edLayout('optionMode','four'),'opt-two':()=>edLayout('optionMode','two'),'opt-one':()=>edLayout('optionMode','one'),
     'break':()=>edLayout('breakBefore','toggle'),keep:()=>edLayout('keepTogether','toggle'),'layout-reset':()=>edRestoreLayout(),up:()=>edNudge(-1),down:()=>edNudge(1),ans:()=>edToggleShow('ans'),sol:()=>edToggleShow('sol')};
   const rb=document.getElementById('pvRibbon');if(!rb)return;
