@@ -94,4 +94,12 @@ assert.equal(L.get('golden').bodyFont.eastAsia, '華康中圓體(P)');
   assert.match(p.body, /<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"\/><w:ind w:left="0" w:firstLine="0"\/>[^]*?第一段文字/);
   assert.doesNotMatch(p.body, /w:line="312"/);
 }
+// 英數字一律 Times New Roman、中文金萱；多章卷頭分兩行
+{
+  const p = Z.buildParts(base('abk'));
+  assert.match(p.numberingXml, /w:ascii="Times New Roman"[^>]*w:eastAsia="jf金萱那提2\.0 四分糖"/);
+  assert.match(p.stylesXml, /w:styleId="ZXSec"[\s\S]{0,1200}w:ascii="Times New Roman"[^>]*w:eastAsia="jf金萱那提2\.0 七分糖"/);
+  const two = Z.buildParts({ ...base('abk'), meta: { ...base('abk').meta, chapter: 'Ch.4-4 透鏡與光學儀器\nCh.4-5 光與顏色' } });
+  assert.match(two.body, /name="章節"[\s\S]*?<w:br\/>[\s\S]*?Ch\.4-5/);
+}
 console.log('zz-exam-docx ABK template checks: ok');

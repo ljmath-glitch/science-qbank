@@ -196,7 +196,13 @@
     s.push({ name: '卷種字', x: 0.4, y: 1.95, w: 2.5, h: 0.6, ins: [0, 0, 0, 0], txt: P(R(kind + ' 卷', { font: F.head, s: 10, c: '#FFFFFF', sp: 4 }), { jc: 'center' }) });
     s.push(...logo(3.75, 0.1, 1.1));
     s.push({ name: '單位', x: 4.75, y: 0.22, w: 6, h: 0.5, ins: [0, 0, 0, 0], txt: P([R('TZU TZU', { font: F.codeB, s: 8, c: INK, sp: 3 }), R('　茲茲文教　輔導課', { font: F.head, s: 8.5, c: G1 })]) });
-    s.push({ name: '章節', x: 3.7, y: 1.1, w: cw, h: 1.1, ins: [0, 0, 0, 0], va: 'ctr', txt: P(R(m.chapter, { font: F.title, s: cs, c: INK })) });
+    // 章節：多章合併時照實體成品分兩行（Ch.4-4 …／Ch.4-5 …），單章維持單行置中
+    const chLines = String(m.chapter || '').includes('\n') ? String(m.chapter).split('\n') : String(m.chapter || '').split(/\s+(?=Ch\.?\s*\d)/i);
+    const chLong = chLines.reduce((a, b) => (b.length > a.length ? b : a), '');
+    const chPt = fitPt(chLong, Math.min(cw, W - 8.6), W < 20 ? 18 : 22, 11);
+    s.push(chLines.length > 1
+      ? { name: '章節', x: 5.03, y: 0.62, w: Math.min(cw, W - 8.6), h: 1.6, ins: [0, 0, 0, 0], va: 'ctr', txt: P(RT(chLines.join('\n'), { font: F.title, s: Math.min(chPt, 20), c: INK })) }
+      : { name: '章節', x: 3.7, y: 1.1, w: cw, h: 1.1, ins: [0, 0, 0, 0], va: 'ctr', txt: P(R(m.chapter, { font: F.title, s: cs, c: INK })) });
     s.push({ name: '編號', x: 3.75, y: 2.25, w: 9, h: 0.45, ins: [0, 0, 0, 0], txt: P(R(m.code, { font: F.code, s: 9, c: G1, sp: 2 })) });
     s.push(...field(W - 7.7, 2.15, '姓名', 3.3));
     s.push(...scoreBox(W - 2.6, 0.2));
@@ -301,8 +307,8 @@
       s.push({ name: '卷名', x: 3.65, y: .52, w: tw - 3.4, h: 1.0, ins: [0,0,0,0], va:'ctr', txt: P(R(h.title, { font:F.title, s:fitPt(h.title, tw - 3.4, 20, 12), c:INK })) });
       s.push({ name: '標籤', x: 3.65, y: 1.58, w: tw - 3.4, h: .52, ins:[0,0,0,0], txt:P([R(h.tag, {font:F.head,s:10,c:'#FFFFFF',hl:TH.ac}), h.sub ? R('　'+h.sub,{font:F.head,s:9,c:G1,b:false}) : '']) });
       if (h.score) s.push(...scoreBox(W - 2.6, .12));
-      s.push(...rule2(2.62, W));
-      return P(groupInline('茲茲正式版卷頭', W, 2.82, s), { sa: 8 });
+      s.push(...rule2(2.85, W));   // 得分框底 2.62，與粗線留 0.23cm，不碰線
+      return P(groupInline('茲茲正式版卷頭', W, 3.05, s), { sa: 8 });
     }
     if (TH.head === 'band') {
       const tw = W - (h.score ? 5.2 : 2.4);
@@ -362,7 +368,7 @@
 
   // ---------------- 題目區：大題、選擇題、非選、題組框、圖片 ----------------
   // 大題：左粗黑框＋淡灰底＋右側配分（「一、」由 Word 自動編號）
-  const secHead = (name, score) => P([R(name, { font: F.head, s: 12, c: TH.sec === 'tint' ? TH.ac : INK }), R('\t'), R(score || '／每題＿＿分，共＿＿分', { font: ['Times New Roman', JF.reg], s: 10, c: G1 })], { style: 'ZXSec' });
+  const secHead = (name, score) => P([R(name, { font: ['Times New Roman', F.head], s: 12, c: TH.sec === 'tint' ? TH.ac : INK }), R('\t'), R(score || '／每題＿＿分，共＿＿分', { font: ['Times New Roman', JF.reg], s: 10, c: G1 })], { style: 'ZXSec' });
   // 選擇題選項排版：照茲茲課前考（14國七生物課前考）——題幹從 960 起、定位點 3000/5280/7560。
   // 估字寬（12 pt：中文 240 twips、英數約 120），決定一行四個／兩個／一個。
   function visLen(text) {
@@ -464,7 +470,7 @@
   // 非選擇題：題號「N.」＋題幹；「＿＿」作答處改成【　　　　】；教用版在下面加一行隱藏的紅字答案
   function openQuestion(it, ctx) {
     const stem = String(it.stem).replace(/[＿_]{2,}/g, '【　　　　】');
-    let x = P([bmWrap(it.id, R(it.no + '.', qfont({ font: JF.reg, s: 12 })) + R('\t', qfont()) + RT(stem, qfont()))], { indTw: { l: Q_LEFT, h: Q_LEFT - 60 }, tabs: [{ tw: Q_LEFT }], sb: 3.6, sa: 3.6, kl: true, kn: true });
+    let x = P([bmWrap(it.id, R(it.no + '.', qfont({ font: ['Times New Roman', JF.reg], s: 12 })) + R('\t', qfont()) + RT(stem, qfont()))], { indTw: { l: Q_LEFT, h: Q_LEFT - 60 }, tabs: [{ tw: Q_LEFT }], sb: 3.6, sa: 3.6, kl: true, kn: true });
     if ((it.imgs || []).length) x += P((it.imgs || []).map((img) => picRun(img, ctx)).join(R('　')), { jc: (it.imgs[0].align || 'center'), indTw: { l: Q_LEFT }, sa: 3, kn: true });
     if (it.src) x += srcLine(it.src, { kn: true });
     if (ctx.teacher && it.ans) x += P([R('答：', qfont({ c: ANS, b: true, vanish: true })), RT(it.ans, qfont({ c: ANS, vanish: true }))], { indTw: { l: Q_LEFT }, sa: 3 });
@@ -554,12 +560,12 @@
 <w:style w:type="character" w:default="1" w:styleId="a0"><w:name w:val="Default Paragraph Font"/><w:uiPriority w:val="1"/><w:semiHidden/><w:unhideWhenUsed/></w:style>
 <w:style w:type="table" w:default="1" w:styleId="a1"><w:name w:val="Normal Table"/><w:uiPriority w:val="99"/><w:semiHidden/><w:unhideWhenUsed/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>
 ${st('ZXSec', '茲茲大題', 'ZXQ', `<w:keepNext/><w:numPr><w:numId w:val="1"/></w:numPr>${secBorder()}<w:tabs><w:tab w:val="right" w:pos="${TW(W - 0.2)}"/></w:tabs><w:snapToGrid w:val="0"/><w:spacing w:before="200" w:after="160" w:line="240" w:lineRule="auto"/>`,
-      `<w:rFonts w:ascii="${JF.bold}" w:hAnsi="${JF.bold}" w:eastAsia="${JF.bold}" w:cs="${JF.bold}"/><w:color w:val="1A1A1A"/><w:sz w:val="24"/><w:szCs w:val="24"/>`)}
+      `<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="${JF.bold}" w:cs="Times New Roman"/><w:color w:val="1A1A1A"/><w:sz w:val="24"/><w:szCs w:val="24"/>`)}
 ${st('ZXQ', '茲茲題目', 'ZXQ', `<w:numPr><w:numId w:val="2"/></w:numPr><w:tabs>${q4}</w:tabs><w:adjustRightInd w:val="0"/><w:snapToGrid w:val="0"/><w:spacing w:before="${Math.round((((ACTIVE_LAYOUT.question || {}).beforePt) ?? 3.6) * 20)}" w:after="${Math.round((((ACTIVE_LAYOUT.question || {}).afterPt) ?? 3.6) * 20)}" w:line="${Math.round((ACTIVE_LAYOUT.line || 1) * 240)}" w:lineRule="auto"/>`, `${rf}<w:color w:val="1A1A1A"/><w:sz w:val="${Math.round(bodyPt * 2)}"/><w:szCs w:val="${Math.round(bodyPt * 2)}"/>`)}
 </w:styles>`;
   }
   const NUMBERING = () => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="1"><w:nsid w:val="5A5A0001"/><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="taiwaneseCountingThousand"/><w:suff w:val="nothing"/><w:lvlText w:val="%1、"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${TW(0.3)}" w:hanging="0"/></w:pPr><w:rPr><w:rFonts w:ascii="${JF.bold}" w:hAnsi="${JF.bold}" w:eastAsia="${JF.bold}"/><w:color w:val="${TH.sec === 'tint' ? hex(TH.ac) : '1A1A1A'}"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:lvl></w:abstractNum><w:abstractNum w:abstractNumId="2"><w:nsid w:val="5A5A0002"/><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1.(　　)"/><w:lvlJc w:val="right"/><w:pPr><w:ind w:left="960" w:hanging="60"/></w:pPr><w:rPr><w:rFonts w:ascii="${JF.reg}" w:hAnsi="${JF.reg}" w:eastAsia="${JF.reg}" w:cs="${JF.reg}"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="1"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="2"/></w:num></w:numbering>`;
+<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="1"><w:nsid w:val="5A5A0001"/><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="taiwaneseCountingThousand"/><w:suff w:val="nothing"/><w:lvlText w:val="%1、"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${TW(0.3)}" w:hanging="0"/></w:pPr><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="${JF.bold}" w:cs="Times New Roman"/><w:color w:val="${TH.sec === 'tint' ? hex(TH.ac) : '1A1A1A'}"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:lvl></w:abstractNum><w:abstractNum w:abstractNumId="2"><w:nsid w:val="5A5A0002"/><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1.(　　)"/><w:lvlJc w:val="right"/><w:pPr><w:ind w:left="960" w:hanging="60"/></w:pPr><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="${JF.reg}" w:cs="Times New Roman"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="1"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="2"/></w:num></w:numbering>`;
   const NS = 'xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" mc:Ignorable="w14 w15 wp14"';
   const settingsXml = () => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:zoom w:percent="100"/><w:defaultTabStop w:val="480"/><w:characterSpacingControl w:val="compressPunctuation"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat><w:themeFontLang w:val="en-US" w:eastAsia="zh-TW"/><w:docVars><w:docVar w:name="zz.kind" w:val="exam"/></w:docVars></w:settings>`;
