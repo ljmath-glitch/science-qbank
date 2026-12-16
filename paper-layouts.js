@@ -84,16 +84,32 @@
   }
 
   // 預覽與 Word 共用。override 是老師在單題「選項排法」選擇後保留的值。
-  function optionLayout(options, contentWidthCm, override) {
-    if (override === 'four') return { cols: 4, mode: 'four' };
-    if (override === 'two') return { cols: 2, mode: 'two' };
-    if (override === 'one') return { cols: 1, mode: 'one' };
+  // metric＝{ bodyPt, leftTwips }（只有 ABK 傳入）：依實際字級與欄寬算「一行幾個」——
+  // 每個選項需要「最長選項的字數（中文 1 em、英數約 0.55 em）＋(A) 標籤 1.5 em＋留白 1 em」，
+  // 放得下四個就一行四個，放得下兩個就一行兩個，否則一行一個。其他卷維持原本的字數門檻。
+  function optionLayout(options, contentWidthCm, override, metric) {
     const rows = Array.isArray(options) ? options : String(options || '').split('\n').filter(Boolean);
+    const slotOf = (cols) => metric ? Math.floor((contentWidthCm * CM_TO_TWIPS - (metric.leftTwips || 960)) / cols) : 0;
+    const out = (cols, mode) => ({ cols, mode, slotTwips: slotOf(cols) });
+    if (override === 'four') return out(4, 'four');
+    if (override === 'two') return out(2, 'two');
+    if (override === 'one') return out(1, 'one');
+    if (metric) {
+      const em = (metric.bodyPt || 10) * 20, usable = contentWidthCm * CM_TO_TWIPS - (metric.leftTwips || 960);
+      const need = Math.max(0, ...rows.map(x => {
+        const text = String(x).replace(/^\([A-Ea-e]\)\s*/, '');
+        const w = [...text].reduce((n, c) => n + (c.codePointAt(0) > 0x2e80 ? 1 : 0.55), 0);
+        return w + 1.5 + 1;
+      })) * em;
+      if (rows.length >= 3 && rows.length !== 5 && need * 4 <= usable) return out(4, 'four');
+      if (need * 2 <= usable) return out(2, 'two');
+      return out(1, 'one');
+    }
     const visual = rows.map(x => [...x].reduce((n, c) => n + (c.codePointAt(0) > 0x2e80 ? 2 : 1), 0));
     const longest = Math.max(0, ...visual);
-    if (rows.length >= 3 && contentWidthCm >= 15.5 && longest <= 12) return { cols: 4, mode: 'four' };
-    if (longest <= Math.max(12, Math.floor(contentWidthCm * 3.1))) return { cols: 2, mode: 'two' };
-    return { cols: 1, mode: 'one' };
+    if (rows.length >= 3 && contentWidthCm >= 15.5 && longest <= 12) return out(4, 'four');
+    if (longest <= Math.max(12, Math.floor(contentWidthCm * 3.1))) return out(2, 'two');
+    return out(1, 'one');
   }
   return { CM_TO_TWIPS, CM_TO_EMU, cmToTwips, cmToEmu, cmToPx, layouts, get, optionLayout };
 });

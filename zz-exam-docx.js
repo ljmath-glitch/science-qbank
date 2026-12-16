@@ -362,7 +362,7 @@
 
   // ---------------- 題目區：大題、選擇題、非選、題組框、圖片 ----------------
   // 大題：左粗黑框＋淡灰底＋右側配分（「一、」由 Word 自動編號）
-  const secHead = (name, score) => P([R(name, { font: F.head, s: 13, c: TH.sec === 'tint' ? TH.ac : INK }), R('\t'), R(score || '／每題＿＿分，共＿＿分', { font: ['Times New Roman', JF.reg], s: 10, c: G1 })], { style: 'ZXSec' });
+  const secHead = (name, score) => P([R(name, { font: F.head, s: 12, c: TH.sec === 'tint' ? TH.ac : INK }), R('\t'), R(score || '／每題＿＿分，共＿＿分', { font: ['Times New Roman', JF.reg], s: 10, c: G1 })], { style: 'ZXSec' });
   // 選擇題選項排版：照茲茲課前考（14國七生物課前考）——題幹從 960 起、定位點 3000/5280/7560。
   // 估字寬（12 pt：中文 240 twips、英數約 120），決定一行四個／兩個／一個。
   function visLen(text) {
@@ -375,10 +375,18 @@
   const Q_LEFT = 960, Q_TABS = [3000, 5280, 7560];
   function optionLines(opts, textW, override) {
     if (window.PaperLayouts) {
-      const cm = textW / 567, chosen = window.PaperLayouts.optionLayout(opts, cm, override);
+      // ABK（B4、10 級字、雙欄）：依實際欄寬與字級決定一行四個／兩個／一個，定位點平均分配欄寬
+      const cm = textW / 567, abk = ACTIVE_LAYOUT && ACTIVE_LAYOUT.id === 'abk';
+      const chosen = window.PaperLayouts.optionLayout(opts, cm, override, abk ? { bodyPt: ACTIVE_LAYOUT.bodyPt || 10, leftTwips: Q_LEFT } : undefined);
       const cols = chosen.cols, lines = [];
       for (let i = 0; i < opts.length; i += cols) lines.push(opts.slice(i, i + cols).join('\t'));
-      return { cols, lines, mid: cols === 2 && cm >= 15.5 ? Q_TABS[1] : Q_TABS[0] };
+      if (abk && cols > 1) {
+        const slot = chosen.slotTwips || Math.floor((textW - Q_LEFT) / cols);
+        const tabs = []; for (let k = 1; k < cols; k++) tabs.push(Q_LEFT + slot * k);
+        return { cols, lines, mid: tabs[0], tabs };
+      }
+      const mid = cols === 2 && cm >= 15.5 ? Q_TABS[1] : Q_TABS[0];
+      return { cols, lines, mid, tabs: cols === 4 ? Q_TABS.slice() : cols === 2 ? [mid] : [] };
     }
     const ws = opts.map((o) => visLen(o) + 120);    // 每個選項後面至少留半個字的間隔
     const max = Math.max.apply(null, ws);
@@ -392,7 +400,7 @@
       // 兩個一行時，該題段落只留 5280 一個定位點（見 choiceQuestion），一個 Tab 一定停在 5280
       lines.push(row.join('\t'));
     }
-    return { cols, lines, mid };
+    return { cols, lines, mid, tabs: cols === 4 ? Q_TABS.slice() : cols === 2 ? [mid] : [] };
   }
   // 教用版答案：紅字文字方塊疊在題號「(　　)」上；整個 run 設隱藏文字（Word 關掉 ¶ 就是學生卷）
   function answerBox(ans, qno) {
@@ -440,7 +448,9 @@
     if (ctx.teacher && it.ans) runs = answerBox(it.ans, it.no) + runs;
     runs = bmWrap(it.id, runs);
     const more = own || !!(it.imgs && it.imgs.length) || !!it.src;
-    const two = lay.cols === 2 && lay.mid === Q_TABS[1] ? { tabs: [{ v: 'clear', tw: Q_TABS[0] }, { v: 'clear', tw: Q_TABS[2] }] } : {};
+    // 這題實際用到的定位點：樣式預設 3000/5280/7560 不在清單內的先清掉，再補上這題需要的
+    const want = (!own && lay.tabs) || [];
+    const two = !own && lay.cols > 1 && want.join() !== Q_TABS.join() ? { tabs: [...Q_TABS.filter((k) => !want.includes(k)).map((tw) => ({ v: 'clear', tw })), ...want.filter((k) => !Q_TABS.includes(k)).map((tw) => ({ tw }))] } : {};
     let x = P(runs, { style: 'ZXQ', kl: true, kn: more || !!(it.layout && it.layout.keepTogether), pb: !!(it.layout && it.layout.breakBefore), ...two, ...(own ? { sb: 3.6, sa: 0 } : {}) });
     if (own) lay.lines.forEach((ln, i) => {
       x += P(bmWrap(it.id, RT(ln, qfont()), 'zzo_' + i + '_'), { indTw: { l: Q_LEFT + 345, h: 345 }, tabs: Q_TABS.map((tw) => ({ tw })), sb: 0, sa: i === lay.lines.length - 1 ? 3.6 : 0, kl: true, kn: i < lay.lines.length - 1 || !!(it.imgs && it.imgs.length) || !!it.src });
@@ -454,7 +464,7 @@
   // 非選擇題：題號「N.」＋題幹；「＿＿」作答處改成【　　　　】；教用版在下面加一行隱藏的紅字答案
   function openQuestion(it, ctx) {
     const stem = String(it.stem).replace(/[＿_]{2,}/g, '【　　　　】');
-    let x = P([bmWrap(it.id, R(it.no + '.', qfont()) + R('\t', qfont()) + RT(stem, qfont()))], { indTw: { l: Q_LEFT, h: Q_LEFT - 60 }, tabs: [{ tw: Q_LEFT }], sb: 3.6, sa: 3.6, kl: true, kn: true });
+    let x = P([bmWrap(it.id, R(it.no + '.', qfont({ font: JF.reg, s: 12 })) + R('\t', qfont()) + RT(stem, qfont()))], { indTw: { l: Q_LEFT, h: Q_LEFT - 60 }, tabs: [{ tw: Q_LEFT }], sb: 3.6, sa: 3.6, kl: true, kn: true });
     if ((it.imgs || []).length) x += P((it.imgs || []).map((img) => picRun(img, ctx)).join(R('　')), { jc: (it.imgs[0].align || 'center'), indTw: { l: Q_LEFT }, sa: 3, kn: true });
     if (it.src) x += srcLine(it.src, { kn: true });
     if (ctx.teacher && it.ans) x += P([R('答：', qfont({ c: ANS, b: true, vanish: true })), RT(it.ans, qfont({ c: ANS, vanish: true }))], { indTw: { l: Q_LEFT }, sa: 3 });
@@ -477,7 +487,7 @@
     if (estH > ctx.pg.h * 0.55) {
       const bc = hex(TH.ac), bz = TH.box === 'thin' ? 4 : 6;
       const bd = ['top', 'left', 'bottom', 'right'].map((k) => `<w:${k} w:val="single" w:sz="${bz}" w:space="${k === 'top' || k === 'bottom' ? 4 : 6}" w:color="${bc}"/>`).join('');
-      const o = { bdr: bd, ind: { l: 0.2, r: 0.2 }, ls: 1.3, sa: 0, ...(TH.box === 'tint' ? { shd: TH.tint } : {}) };
+      const o = { bdr: bd, ls: 1, sb: 0, sa: 0, ...(TH.box === 'tint' ? { shd: TH.tint } : {}) };
       const tag = TH.box === 'thin' ? R('【題組】', { font: F.head, s: 9.5, c: TH.ac }) : R('題組', { font: F.head, s: 9.5, c: '#FFFFFF', hl: TH.ac });
       let x = P([tag, R('　'), ...head], { ...o, sb: 10 });
       paras.forEach((p, k) => { x += P(bmWrap(ps.gid, RT(p, { font: F.body, s: 10, c: INK }), 'zzg_' + k + '_'), o); });
@@ -485,9 +495,9 @@
       if (ps.src) x += P(R('［' + ps.src + '］', { font: F.body, s: 8, c: '#808080' }), { ...o, jc: 'right' });
       return x + P('', { sa: 4 });
     }
-    const txt = [P(head, { sa: 3 })];
-    paras.forEach((p, k) => txt.push(P(bmWrap(ps.gid, RT(p, { font: F.body, s: 10, c: INK }), 'zzg_' + k + '_'), { ls: 1.3, sa: 3 })));
-    if ((ps.imgs || []).length) txt.push(P((ps.imgs || []).map((img) => picRun(img, ctx)).join(R('　')), { jc: (ps.imgs[0].align || 'center'), sa: 3 }));
+    const txt = [P(head, { sb: 0, sa: 0, ls: 1 })];
+    paras.forEach((p, k) => txt.push(P(bmWrap(ps.gid, RT(p, { font: F.body, s: 10, c: INK }), 'zzg_' + k + '_'), { ls: 1, sb: 0, sa: 0 })));
+    if ((ps.imgs || []).length) txt.push(P((ps.imgs || []).map((img) => picRun(img, ctx)).join(R('　')), { jc: (ps.imgs[0].align || 'center'), sb: 0, sa: 0, ls: 1 }));
     if (ps.src) { txt.push(srcLine(ps.src, { sa: 0 })); estH += 0.45; }
     const spacer = P(R('', { s: 14 }), { sb: 0, sa: 0, kn: true });
     const bx = TH.box;
@@ -544,12 +554,12 @@
 <w:style w:type="character" w:default="1" w:styleId="a0"><w:name w:val="Default Paragraph Font"/><w:uiPriority w:val="1"/><w:semiHidden/><w:unhideWhenUsed/></w:style>
 <w:style w:type="table" w:default="1" w:styleId="a1"><w:name w:val="Normal Table"/><w:uiPriority w:val="99"/><w:semiHidden/><w:unhideWhenUsed/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>
 ${st('ZXSec', '茲茲大題', 'ZXQ', `<w:keepNext/><w:numPr><w:numId w:val="1"/></w:numPr>${secBorder()}<w:tabs><w:tab w:val="right" w:pos="${TW(W - 0.2)}"/></w:tabs><w:snapToGrid w:val="0"/><w:spacing w:before="200" w:after="160" w:line="240" w:lineRule="auto"/>`,
-      `<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="${JF.bold}" w:cs="Times New Roman"/><w:color w:val="1A1A1A"/><w:sz w:val="26"/><w:szCs w:val="26"/>`)}
+      `<w:rFonts w:ascii="${JF.bold}" w:hAnsi="${JF.bold}" w:eastAsia="${JF.bold}" w:cs="${JF.bold}"/><w:color w:val="1A1A1A"/><w:sz w:val="24"/><w:szCs w:val="24"/>`)}
 ${st('ZXQ', '茲茲題目', 'ZXQ', `<w:numPr><w:numId w:val="2"/></w:numPr><w:tabs>${q4}</w:tabs><w:adjustRightInd w:val="0"/><w:snapToGrid w:val="0"/><w:spacing w:before="${Math.round((((ACTIVE_LAYOUT.question || {}).beforePt) ?? 3.6) * 20)}" w:after="${Math.round((((ACTIVE_LAYOUT.question || {}).afterPt) ?? 3.6) * 20)}" w:line="${Math.round((ACTIVE_LAYOUT.line || 1) * 240)}" w:lineRule="auto"/>`, `${rf}<w:color w:val="1A1A1A"/><w:sz w:val="${Math.round(bodyPt * 2)}"/><w:szCs w:val="${Math.round(bodyPt * 2)}"/>`)}
 </w:styles>`;
   }
   const NUMBERING = () => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="1"><w:nsid w:val="5A5A0001"/><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="taiwaneseCountingThousand"/><w:suff w:val="nothing"/><w:lvlText w:val="%1、"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${TW(0.3)}" w:hanging="0"/></w:pPr><w:rPr><w:rFonts w:ascii="${JF.bold}" w:hAnsi="${JF.bold}" w:eastAsia="${JF.bold}"/><w:color w:val="${TH.sec === 'tint' ? hex(TH.ac) : '1A1A1A'}"/><w:sz w:val="26"/></w:rPr></w:lvl></w:abstractNum><w:abstractNum w:abstractNumId="2"><w:nsid w:val="5A5A0002"/><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1.(　　)"/><w:lvlJc w:val="right"/><w:pPr><w:ind w:left="960" w:hanging="60"/></w:pPr><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="${HK}"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="1"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="2"/></w:num></w:numbering>`;
+<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="1"><w:nsid w:val="5A5A0001"/><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="taiwaneseCountingThousand"/><w:suff w:val="nothing"/><w:lvlText w:val="%1、"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${TW(0.3)}" w:hanging="0"/></w:pPr><w:rPr><w:rFonts w:ascii="${JF.bold}" w:hAnsi="${JF.bold}" w:eastAsia="${JF.bold}"/><w:color w:val="${TH.sec === 'tint' ? hex(TH.ac) : '1A1A1A'}"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:lvl></w:abstractNum><w:abstractNum w:abstractNumId="2"><w:nsid w:val="5A5A0002"/><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1.(　　)"/><w:lvlJc w:val="right"/><w:pPr><w:ind w:left="960" w:hanging="60"/></w:pPr><w:rPr><w:rFonts w:ascii="${JF.reg}" w:hAnsi="${JF.reg}" w:eastAsia="${JF.reg}" w:cs="${JF.reg}"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="1"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="2"/></w:num></w:numbering>`;
   const NS = 'xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" mc:Ignorable="w14 w15 wp14"';
   const settingsXml = () => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:zoom w:percent="100"/><w:defaultTabStop w:val="480"/><w:characterSpacingControl w:val="compressPunctuation"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat><w:themeFontLang w:val="en-US" w:eastAsia="zh-TW"/><w:docVars><w:docVar w:name="zz.kind" w:val="exam"/></w:docVars></w:settings>`;
@@ -579,7 +589,7 @@ ${st('ZXQ', '茲茲題目', 'ZXQ', `<w:numPr><w:numId w:val="2"/></w:numPr><w:ta
     const userTwo = !!spec.twoCol && (kind === 'formal' || kind === 'pre' || kind === 'golden');
     const cols = kind === 'abk' ? ACTIVE_LAYOUT.columns.body : userTwo ? 2 : 1;
     const gapCm = kind === 'abk' ? ACTIVE_LAYOUT.columns.gapCm : userTwo ? 1.25 : 0;
-    const legacyAbk = kind === 'abk' && spec.legacyAbk === true;
+    const legacyAbk = kind === 'abk' && spec.legacyAbk !== false;   // ABK 預設用實體 ABK 卷頭（A 字斜塊＋姓名／得分）與右下淡灰閃電浮水印，同 Ch4-4～4-5 成品
     const colW = cols === 2 ? (W - gapCm) / 2 : W;
     const media = [];
     const ctx = { pg, textW: TW(colW), teacher: !!spec.teacher, showSol: !!spec.showSol,
@@ -591,8 +601,8 @@ ${st('ZXQ', '茲茲題目', 'ZXQ', `<w:numPr><w:numId w:val="2"/></w:numPr><w:ta
     const headers = {
       // The old ABK watermark/head are retained only for explicit legacy
       // exports.  New ABK uses the selected style (normally formal).
-      header1: (legacyAbk && TH.wm ? abkWatermark(pg) : '') + runHead(spec.running.left, spec.running.right, W),
-      header2: legacyAbk && TH.wm ? abkWatermark(pg) : P(''),
+      header1: (legacyAbk ? abkWatermark(pg) : '') + runHead(spec.running.left, spec.running.right, W),
+      header2: legacyAbk ? abkWatermark(pg) : P(''),
       footer1: foot(spec.footer || '', W),
     };
     let body = '';
@@ -608,7 +618,7 @@ ${st('ZXQ', '茲茲題目', 'ZXQ', `<w:numPr><w:numId w:val="2"/></w:numPr><w:ta
         }
       }
     }
-    const gh = (TH.head === 'zz' && kind !== 'formal' && !(kind === 'abk' && !legacyAbk)) ? '' : genericHead(kind, W, m);
+    const gh = ((TH.head === 'zz' && kind !== 'formal' && !(kind === 'abk' && !legacyAbk)) || legacyAbk) ? '' : genericHead(kind, W, m);
     const twoBody = (head) => head + P('', { sect: sect(pg, HF), sa: 0 }) + qbody + sect(pg, { cols: 2, gapCm, separator: true, cont: true, ...HF });
     if (kind === 'formal') body = userTwo ? twoBody(gh || genericHead(kind, W, m)) : (gh || genericHead(kind, W, m)) + qbody + sect(pg, HF);
     else if (kind === 'pre') body = userTwo ? twoBody(gh || prequizHead(W, m)) : (gh || prequizHead(W, m)) + qbody + sect(pg, HF);

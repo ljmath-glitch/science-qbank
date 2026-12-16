@@ -23,8 +23,17 @@ for (const kind of ['formal', 'pre', 'abk', 'golden', 'mock']) {
   if (kind === 'abk') {
     assert.equal(p.cols, 2);
     assert.match(p.body, /w:cols w:num="2"[^>]*w:sep="1"/);
-    assert.doesNotMatch(p.body, /ABK 卷頭|浮水印/);
-    assert.match(p.body, /茲茲正式版卷頭/);
+    // 使用者要求：ABK 卷頭與頁首浮水印比照 Ch4-4～4-5 成品（A 字斜塊、姓名／得分、右下淡灰閃電）
+    assert.match(p.body, /ABK 卷頭/);
+    assert.doesNotMatch(p.body, /茲茲正式版卷頭/);
+    assert.match(p.headers.header1, /浮水印/);
+    assert.match(p.headers.header2, /浮水印/);
+    const formalAbk = Z.buildParts({ ...base('abk'), legacyAbk: false });
+    assert.match(formalAbk.body, /茲茲正式版卷頭/);
+    assert.doesNotMatch(formalAbk.headers.header1, /浮水印/);
+    // 大題標題與題號：金萱那提 2.0、12 級（sz 24）
+    assert.match(p.numberingXml, /w:abstractNumId="2"[\s\S]*jf金萱那提2\.0 四分糖[\s\S]*w:sz w:val="24"/);
+    assert.doesNotMatch(p.stylesXml, /w:styleId="ZXSec"[\s\S]{0,900}w:sz w:val="26"/);
   }
   if (kind === 'golden') {
     assert.match(p.stylesXml, /w:sz w:val="16"/);
@@ -61,3 +70,28 @@ for (const kind of ['formal', 'pre', 'mock']) {
   }
 }
 assert.equal(L.get('golden').bodyFont.eastAsia, '華康中圓體(P)');
+
+// ABK 選項排法：B4、10 級字、雙欄時，依字數一行四個／兩個／一個，定位點平均分配欄寬
+{
+  const abk = (options, mode) => Z.buildParts({ ...base('abk'), sections: [{ title: '單選題', score: '', items: [{ no: 1, kind: 'choice', stem: '題幹', options, layout: mode ? { optionMode: mode } : {} }] }] });
+  const stem = (p) => { const i = p.body.indexOf('題幹'); return p.body.slice(p.body.lastIndexOf('<w:p>', i), p.body.indexOf('</w:p>', i)); };
+  const count = (seg, re) => (seg.match(re) || []).length;
+  const four = stem(abk(['(A)80°', '(B)120°', '(C)140°', '(D)150°']));
+  assert.equal(count(four, /<w:tab\/>/g), 3, 'short options: four per row (3 tabs)');
+  assert.equal(count(four, /<w:br\/>/g), 1);
+  const slot = Math.floor((abk(['(A)1']).colW * 567 - 960) / 4);
+  for (const k of [1, 2, 3]) assert.ok(four.includes(`w:val="left" w:pos="${960 + slot * k}"`), 'four-column tab ' + k + ' splits the column evenly');
+  const two = stem(abk(['(A)凸透鏡成像在視網膜前', '(B)凹透鏡成像在視網膜後', '(C)凸透鏡成像在視網膜上', '(D)凹透鏡成像正立實像']));
+  assert.equal(count(two, /<w:tab\/>/g), 2, 'medium options: two per row');
+  assert.equal(count(two, /<w:br\/>/g), 2);
+  const long = stem(abk(['(A)光線通過凸透鏡後會聚在焦點上形成倒立實像', '(B)光線通過凹透鏡後發散而成正立縮小虛像', '(C)光線由空氣進入水中時折射角大於入射角', '(D)以上皆非']));
+  assert.equal(count(long, /<w:tab\/>/g), 0, 'long options: one per row');
+  assert.equal(count(stem(abk(['(A)80°', '(B)120°', '(C)140°', '(D)150°'], 'one')), /<w:tab\/>/g), 0, 'manual override one');
+}
+// 題組段落：靠左、縮排 0、段落前後 0、單行間距
+{
+  const p = Z.buildParts({ ...base('abk'), sections: [{ title: '題組題', score: '', items: [{ no: 1, kind: 'choice', stem: '題幹', options: ['(A)甲', '(B)乙', '(C)丙', '(D)丁'], passage: { gid: 'g1', range: '1～2', text: '第一段文字\n第二段文字', imgs: [] } }] }] });
+  assert.match(p.body, /<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"\/><w:ind w:left="0" w:firstLine="0"\/>[^]*?第一段文字/);
+  assert.doesNotMatch(p.body, /w:line="312"/);
+}
+console.log('zz-exam-docx ABK template checks: ok');
