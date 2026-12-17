@@ -206,7 +206,7 @@
     if (m.type === 'READY') {
       if (S.initSent) return;                         // INIT 只送一次，重複 READY 不理
       if (m.mode !== S.mode) return;
-      S.initSent = true;
+      S.initSent = true; (function () { var hh = document.getElementById('mtHint'); if (hh) hh.remove(); })();
       clearTimeout(S.readyTimer);
       post('INIT', { mode: S.mode, data: S.initData });
       return;
@@ -241,6 +241,16 @@
     f.src = toolUrl(S.mode, S.rid);
     body.appendChild(f);
     S.frame = f; S.win = f.contentWindow;
+    // 一段時間沒收到工具的 READY：多半是瀏覽器（例如 Safari）擋住內嵌視窗登入／載入，給明確的出路
+    var rid0 = S.rid;
+    setTimeout(function () {
+      if (!S || S.rid !== rid0 || S.initSent || !S.frame || document.getElementById('mtHint')) return;
+      var h = document.createElement('div'); h.id = 'mtHint';
+      h.style.cssText = 'position:absolute;left:10px;right:10px;bottom:10px;z-index:3;background:#fff8e1;border:1px solid #e0b84c;border-radius:8px;padding:8px 12px;font-size:13px;color:#5b4a00;display:flex;gap:10px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.15)';
+      h.innerHTML = '<span style="flex:1">數學工具還沒有回應。如果上面是空白或一直停在登入，可能是瀏覽器擋住內嵌視窗，請改用「在新視窗開啟」。</span><button type="button" style="font:inherit;padding:4px 10px;border-radius:6px;border:1px solid #c49a1a;background:#fff;cursor:pointer">在新視窗開啟</button>';
+      h.querySelector('button').onclick = function () { if (S) switchToPopup(); };
+      body.appendChild(h);
+    }, 7000);
   }
   function switchToPopup() {
     // 換新的 requestId：舊 iframe 送來的任何訊息（例如關閉時的 CANCEL）都會被忽略

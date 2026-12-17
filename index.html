@@ -316,6 +316,14 @@
   .paperview{display:none;position:fixed;inset:0;background:#eeeae2;z-index:200;overflow:auto}
   .paperview.show{display:block}
   .pvimg-wrap{margin:10px 0;line-height:0;}
+  .zztbl.pv-tbl-sel{outline:2px solid #850103;outline-offset:3px}.zztbl td{cursor:text}.zztbl td[contenteditable=true]{outline:2px solid #1a73e8;outline-offset:-2px;background:#fffbe6}
+  #pvRibbon .rb b[data-ico] svg{display:block}
+  #pvTblPick{position:fixed;z-index:100000;background:#fff;border:1px solid #d8cfc0;border-radius:10px;box-shadow:0 6px 22px rgba(0,0,0,.22);padding:10px 12px 8px;font:13px/1.3 system-ui,sans-serif;color:#333;user-select:none}
+  #pvTblPick .tp-lab{font-weight:700;margin-bottom:7px;min-height:17px}
+  #pvTblPick .tp-grid{display:grid;gap:2px}
+  #pvTblPick .tp-grid i{width:18px;height:18px;border:1px solid #b8b2a7;border-radius:2px;background:#fff;cursor:pointer;box-sizing:border-box}
+  #pvTblPick .tp-grid i.on{background:#dbe8fb;border-color:#2b6cd4}
+  #pvTblPick .tp-hint{margin-top:7px;font-size:11px;color:#8a8478}
   .pvimg-draggable{display:inline-block;position:relative;cursor:move;user-select:none;}
   .pvimg-draggable img{display:block;width:100%;pointer-events:none;user-select:none;-webkit-user-drag:none;}
   .pvimg-corner{position:absolute;width:12px;height:12px;background:#2e75b6;border:2px solid #fff;border-radius:2px;opacity:0;transition:opacity .15s;z-index:10;}
@@ -422,6 +430,9 @@
   .zz-ed-hid,.zz-ed-hidp{display:none!important}
   .pv-wordhost .zzp.zz-editing{outline:2px solid rgba(133,1,3,.5)!important;outline-offset:4px;background:rgba(133,1,3,.03)!important;border-radius:2px}.zz-ed{cursor:text}
   .zz-ed-f{outline:none;display:inline;white-space:pre-wrap;overflow-wrap:break-word;caret-color:#850103}
+  /* 編輯中靠左排：原段落是左右對齊，編輯框因為保留換行（pre-wrap）會被 Safari 把每一行都撐開成大空格 */
+  .pv-wordhost .zzp.zz-editing,.pv-wordhost .zzp.zz-editing .zz-ed,.pv-wordhost .zzp.zz-editing .zz-ed-f{text-align:left!important;text-align-last:left!important;text-justify:none!important;letter-spacing:normal!important;word-spacing:normal!important}
+  .pv-wordhost .zzp.zz-editing .zlbl{text-align:right!important;text-align-last:auto!important;letter-spacing:normal!important}   /* 題號維持靠右對齊（否則繼承 text-align-last:left 會被縮排推到框外而看不見） */
   .zz-ed-x{display:flex;gap:6px;margin-top:3px;color:#c0392b}.zz-ed-xl{flex:0 0 auto;font-weight:700;user-select:none}.zz-ed-fx{flex:1}
   .zz-ed-lab{user-select:none}
   .zz-eq{display:inline-block;padding:0 2px;border-radius:3px;background:rgba(133,1,3,.10);cursor:pointer;user-select:all}.zz-eq:hover{background:rgba(133,1,3,.22)}
@@ -1463,7 +1474,7 @@
     <span class="pv-tool-group pv-editonly"><button type="button" class="math-btn" id="pvAnsToggle" onmousedown="event.preventDefault()" onclick="togglePvAnswers()">答案</button><button type="button" class="math-btn" id="pvSolToggle" onmousedown="event.preventDefault()" onclick="togglePvSolutions()">詳解</button></span>
     <span class="pv-edit-label" id="pvEditLabel"></span>
   </div>
-<div id="pvRibbon" class="pv-ribbon noprint" role="toolbar" aria-label="編輯功能區"><div class="rb-g"><button type="button" class="rb" data-act="undo" title="復原（Ctrl/Cmd+Z）：文字、圖片、排序、版面都能復原"><b>↶</b><span>復原</span></button><button type="button" class="rb" data-act="redo" title="重做（Ctrl+Y／Shift+Ctrl+Z）"><b>↷</b><span>重做</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="bold" data-need="ed" title="粗體（Ctrl+B）"><b>B</b><span>粗體</span></button><button type="button" class="rb" data-act="italic" data-need="ed" title="斜體（Ctrl+I）"><b>I</b><span>斜體</span></button><button type="button" class="rb" data-act="underline" data-need="ed" title="底線（Ctrl+U）"><b>U</b><span>底線</span></button><button type="button" class="rb" data-act="sup" data-need="ed" title="選取文字後變上標"><b>x²</b><span>上標</span></button><button type="button" class="rb" data-act="sub" data-need="ed" title="選取文字後變下標"><b>x₂</b><span>下標</span></button><select id="rbSize" class="rb-sel" data-need="ed" title="字級（選取文字後套用）"><option value="">字級</option><option value="9">9pt</option><option value="10">10pt</option><option value="11">11pt</option><option value="12">12pt</option><option value="14">14pt</option><option value="16">16pt</option><option value="18">18pt</option><option value="20">20pt</option></select><button type="button" class="rb" data-act="strike" data-need="ed" title="刪除線"><b>S</b><span>刪除線</span></button><label class="rb rb-col" title="文字顏色（選取文字後套用）"><b style="color:#c0392b">A</b><input id="rbColor" type="color" value="#c0392b"></label><button type="button" class="rb" data-act="clear" data-need="ed" title="清除選取文字的格式"><b>Tx</b><span>清除格式</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="eq" data-need="ed" title="在游標處插入公式（開啟茲茲數學工具）；游標選到公式則是編輯公式"><b>ƒ(x)</b><span>公式</span></button><button type="button" class="rb" data-act="chars" data-need="ed" title="公式與符號面板（選項、單位、箭頭、℃ 等）"><b>Ω</b><span>符號</span></button><button type="button" class="rb" data-act="mtfig" data-need="q" title="用茲茲數學工具畫圖，加到目前題目／題組（直接存回題庫）"><b>✎</b><span>插入繪圖</span></button><button type="button" class="rb" data-act="mtedit" data-need="q" title="回編目前題目／題組裡用數學工具畫的圖"><b>✐</b><span>編輯繪圖</span></button><button type="button" class="rb" data-act="imgadd" data-need="q" title="在目前題目加入圖片檔"><b>🖼</b><span>插入圖檔</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="img-left" data-need="img" title="圖片靠左"><b>⬅</b><span>靠左</span></button><button type="button" class="rb" data-act="img-center" data-need="img" title="圖片置中"><b>⬌</b><span>置中</span></button><button type="button" class="rb" data-act="img-right" data-need="img" title="圖片靠右"><b>➡</b><span>靠右</span></button><label class="rb-w" title="圖片寬度（px）"><input id="rbImgW" type="number" min="20" max="600" step="1" data-need="img" disabled><em>px</em></label><button type="button" class="rb" data-act="img-edit" data-need="img" title="編輯這張圖（繪圖用數學工具回編；圖檔開圖片編輯器塗白／裁切）"><b>✐</b><span>編輯圖片</span></button><button type="button" class="rb" data-act="img-swap" data-need="img" title="用新的圖檔換掉這張圖（大小與位置不變）"><b>⇄</b><span>更換圖片</span></button><button type="button" class="rb" data-act="img-reset" data-need="img" title="還原圖片預設大小與置中"><b>↺</b><span>還原</span></button><button type="button" class="rb" data-act="img-del" data-need="img" title="刪除選取的圖片（Delete）"><b>🗑</b><span>刪除</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="opt-four" data-need="q" title="選項一行四欄"><b>▥</b><span>四欄</span></button><button type="button" class="rb" data-act="opt-two" data-need="q" title="選項兩欄兩列"><b>▤</b><span>兩欄</span></button><button type="button" class="rb" data-act="opt-one" data-need="q" title="選項直列"><b>☰</b><span>直列</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="break" data-need="q" title="這題前面換頁"><b>↵</b><span>此題前換頁</span></button><button type="button" class="rb" data-act="keep" data-need="q" title="這題不要跨頁"><b>⧉</b><span>不跨頁</span></button><button type="button" class="rb" data-act="layout-reset" data-need="q" title="還原這題版面設定"><b>⟲</b><span>還原版面</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="up" data-need="q" title="上移一題"><b>▲</b><span>上移</span></button><button type="button" class="rb" data-act="down" data-need="q" title="下移一題"><b>▼</b><span>下移</span></button><button type="button" class="rb" data-act="qdel" data-need="q" title="把這題從這份考卷移除（不會刪除題庫裡的題目）"><b>✕</b><span>移除</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="ans" title="顯示／隱藏答案（可就地編輯）"><b>答</b><span>答案</span></button><button type="button" class="rb" data-act="sol" title="顯示／隱藏詳解（可就地編輯）"><b>解</b><span>詳解</span></button></div></div>
+<div id="pvRibbon" class="pv-ribbon noprint" role="toolbar" aria-label="編輯功能區"><div class="rb-g"><button type="button" class="rb" data-act="undo" title="復原（Ctrl/Cmd+Z）：文字、圖片、排序、版面都能復原"><b>↶</b><span>復原</span></button><button type="button" class="rb" data-act="redo" title="重做（Ctrl+Y／Shift+Ctrl+Z）"><b>↷</b><span>重做</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="bold" data-need="ed" title="粗體（Ctrl+B）"><b>B</b><span>粗體</span></button><button type="button" class="rb" data-act="italic" data-need="ed" title="斜體（Ctrl+I）"><b>I</b><span>斜體</span></button><button type="button" class="rb" data-act="underline" data-need="ed" title="底線（Ctrl+U）"><b>U</b><span>底線</span></button><button type="button" class="rb" data-act="strike" data-need="ed" title="刪除線"><b><s>S</s></b><span>刪除線</span></button><button type="button" class="rb" data-act="sup" data-need="ed" title="選取文字後變上標"><b>x²</b><span>上標</span></button><button type="button" class="rb" data-act="sub" data-need="ed" title="選取文字後變下標"><b>x₂</b><span>下標</span></button><select id="rbSize" class="rb-sel" data-need="ed" title="字級（選取文字後套用）"><option value="">字級</option><option value="9">9pt</option><option value="10">10pt</option><option value="11">11pt</option><option value="12">12pt</option><option value="14">14pt</option><option value="16">16pt</option><option value="18">18pt</option><option value="20">20pt</option></select><label class="rb rb-col" title="文字顏色（選取文字後套用）"><b style="color:#c0392b">A</b><input id="rbColor" type="color" value="#c0392b"></label><button type="button" class="rb" data-act="clear" data-need="ed" title="清除選取文字的格式"><b>Tx</b><span>清除格式</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="eq" data-need="ed" title="在游標處插入公式（開啟茲茲數學工具）；游標選到公式則是編輯公式"><b>ƒ(x)</b><span>公式</span></button><button type="button" class="rb" data-act="chars" data-need="ed" title="公式與符號面板（選項、單位、箭頭、℃ 等）"><b>Ω</b><span>符號</span></button><button type="button" class="rb" data-act="mtfig" data-need="q" title="用茲茲數學工具畫圖，加到目前題目／題組（直接存回題庫）"><b>✎</b><span>插入繪圖</span></button><button type="button" class="rb" data-act="mtedit" data-need="q" title="回編目前題目／題組裡用數學工具畫的圖"><b>✐</b><span>編輯繪圖</span></button><button type="button" class="rb" data-act="imgadd" data-need="q" title="在目前題目加入圖片檔"><b>🖼</b><span>插入圖檔</span></button></div><i class="rb-sep"></i><div class="rb-g"><label class="rb-w" title="圖片寬度（px）"><input id="rbImgW" type="number" min="20" max="600" step="1" data-need="img" disabled><em>px</em></label><button type="button" class="rb" data-act="img-edit" data-need="img" title="編輯這張圖（繪圖用數學工具回編；圖檔開圖片編輯器塗白／裁切）"><b>✐</b><span>編輯圖片</span></button><button type="button" class="rb" data-act="img-reset" data-need="img" title="還原圖片預設大小與置中"><b>↺</b><span>還原</span></button><button type="button" class="rb" data-act="img-del" data-need="img" title="刪除選取的圖片（Delete）"><b>🗑</b><span>刪除</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb rb-tblpick" data-act="tbl-add" data-need="q" title="插入表格：按下後在格子上選大小，直接插入到目前題目下面（輸出 Word 時放在文字方塊裡，可拖移）"><b data-ico="tbl"></b><span>表格 ▾</span></button><button type="button" class="rb" data-act="tbl-ra" data-need="tbl" title="在選取的格子上方插入列"><b data-ico="ra"></b><span>上方插入</span></button><button type="button" class="rb" data-act="tbl-rb" data-need="tbl" title="在選取的格子下方插入列"><b data-ico="rb"></b><span>下方插入</span></button><button type="button" class="rb" data-act="tbl-cl" data-need="tbl" title="在選取的格子左方插入欄"><b data-ico="cl"></b><span>左方插入</span></button><button type="button" class="rb" data-act="tbl-cr" data-need="tbl" title="在選取的格子右方插入欄"><b data-ico="cr"></b><span>右方插入</span></button><button type="button" class="rb" data-act="tbl-dr" data-need="tbl" title="刪除選取格子所在的列"><b data-ico="dr"></b><span>刪除列</span></button><button type="button" class="rb" data-act="tbl-dc" data-need="tbl" title="刪除選取格子所在的欄"><b data-ico="dc"></b><span>刪除欄</span></button><button type="button" class="rb" data-act="tbl-del" data-need="tbl" title="刪除整個表格"><b data-ico="dt"></b><span>刪表格</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="opt-four" data-need="q" title="選項一行四欄"><b>▥</b><span>四欄</span></button><button type="button" class="rb" data-act="opt-two" data-need="q" title="選項兩欄兩列"><b>▤</b><span>兩欄</span></button><button type="button" class="rb" data-act="opt-one" data-need="q" title="選項直列"><b>☰</b><span>直列</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="break" data-need="q" title="這題前面換頁"><b>↵</b><span>此題前換頁</span></button><button type="button" class="rb" data-act="keep" data-need="q" title="這題不要跨頁"><b>⧉</b><span>不跨頁</span></button><button type="button" class="rb" data-act="layout-reset" data-need="q" title="還原這題版面設定"><b>⟲</b><span>還原版面</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="up" data-need="q" title="上移一題"><b>▲</b><span>上移</span></button><button type="button" class="rb" data-act="down" data-need="q" title="下移一題"><b>▼</b><span>下移</span></button><button type="button" class="rb" data-act="qdel" data-need="q" title="把這題從這份考卷移除（不會刪除題庫裡的題目）"><b>✕</b><span>移除</span></button></div><i class="rb-sep"></i><div class="rb-g"><button type="button" class="rb" data-act="ans" title="顯示／隱藏答案（可就地編輯）"><b>答</b><span>答案</span></button><button type="button" class="rb" data-act="sol" title="顯示／隱藏詳解（可就地編輯）"><b>解</b><span>詳解</span></button></div></div>
   <div class="pv-latex-help noprint" id="pvLatexHelp"><div class="pv-latex-card"><div class="pv-latex-head"><b>公式／Word 輸入小抄</b><button class="pv-latex-close" onclick="togglePvLatexHelp(false)" title="收合">×</button></div><p>題庫儲存與網頁顯示請用 LaTeX，公式外面加單個錢號，例如 <code>$v=\\frac{d}{t}$</code>。若要在 Word 本身編輯公式：先按 <code>Alt</code>＋<code>=</code> 建立公式框，再貼上錢號內的 LaTeX 內容。</p><div class="pv-latex-grid"><b>分數</b><code>$\\frac{分子}{分母}$</code><b>上／下標</b><code>$x^{2}$、$H_2O$</code><b>單位與文字</b><code>$30\\text{ m/s}$</code><b>化學式</b><code>$\\mathrm{Cu^{2+}}$</code><b>反應箭頭</b><code>$A\\rightarrow B$</code><b>箭頭條件</b><code>$A\\xrightarrow[下方]{\\text{上方}}B$</code><b>希臘字母</b><code>$\\alpha$、$\\Delta$</code><b>溫度</b><code>$25\\,{}^\\circ\\mathrm{C}$、$95\\,{}^\\circ\\mathrm{F}$</code></div></div></div>
   <div class="pv-char-panel noprint" id="pvCharPanel"></div>
   <div class="pv-sheet" id="pvSheet"></div>
@@ -2134,7 +2145,7 @@ function toRow(it){const r={...it};r.book_name=it.bookName;delete r.bookName;
   ['updatedAt','_diff','_sylYear','_sylSem','_examType','_examRoundNum','_grade','_fixedQ','_hadImgMarker','_ok'].forEach(k=>delete r[k]);
   r.updated_at=new Date().toISOString();return r;}
 function fromRow(r){const it={...r};it.bookName=r.book_name;delete it.book_name;it.groupId=r.group_id||'';delete it.group_id;
-  it.imgs=Array.isArray(it.imgs)?it.imgs:[];['step','mem','con'].forEach(k=>it[k]=it[k]||0);it.flag=!!it.flag;
+  it.imgs=Array.isArray(it.imgs)?it.imgs:[];it.tables=Array.isArray(it.tables)?it.tables:[];['step','mem','con'].forEach(k=>it[k]=it[k]||0);it.flag=!!it.flag;
   if(it.book&&/^B[1-6]$/.test(it.book))it.book='J'+it.book;
   return it;}
 function precompute(it){
@@ -10850,14 +10861,21 @@ function _tplFitImage(width,height,kind){
   const scale=Math.min(1,maxW/width,maxH/height);
   return [width*scale,height*scale];
 }
+// 同一張圖（相同 src）只下載、解碼、轉 PNG 一次：預覽每動一下就重排，不能每次都把整份卷子的圖重新處理一遍（這是預覽卡頓的主因）
+const _tplImgMemo=new Map();
 async function _tplResolveImgs(imgs){
   const out=[];
   for(const im of (imgs||[])){
     if(!im||!im.src)continue;
-    const p=await _imgToBase64(im);
+    let prep=_tplImgMemo.get(im.src);
+    if(prep===undefined){
+      const p=await _imgToBase64(im);
+      prep=(p&&p.b64)?await _tplPrepareImage(p):null;
+      if(prep){if(_tplImgMemo.size>400)_tplImgMemo.delete(_tplImgMemo.keys().next().value);_tplImgMemo.set(im.src,prep);}
+    }
     // layout 供 _preFloatQuestionImages 依輸出順序對應同一張 Word anchor；圖片模組只讀 src/width/height，
     // 額外欄位不影響範本渲染。
-    if(p&&p.b64)out.push({...await _tplPrepareImage(p),layout:{x:im.x,y:Number(im.y)||0,width:Number(im.width)||65}});
+    if(prep)out.push({...prep,layout:{x:im.x,y:Number(im.y)||0,width:Number(im.width)||65}});
   }
   return out;
 }
@@ -11081,6 +11099,8 @@ function _zzSplitChoice(text){
   for(const p of parts){if(/^\([A-Ea-e]\)/.test(p))options.push(p.replace(/\n+/g,' ').trim());else if(options.length)options[options.length-1]+=' '+p.trim();}
   return {stem:stem.trim(),options};
 }
+const _zzBytesMemo=new Map();
+function _zzBytesOf(b64){let b=_zzBytesMemo.get(b64);if(!b){b=_b64ToBytes(b64);if(_zzBytesMemo.size>400)_zzBytesMemo.delete(_zzBytesMemo.keys().next().value);_zzBytesMemo.set(b64,b);}return b;}
 async function _zzImages(imgs,kind,qid){
   const out=[];
   const orig=(imgs||[]).map((im,i)=>({im,i})).filter(o=>o.im&&o.im.src);
@@ -11094,7 +11114,7 @@ async function _zzImages(imgs,kind,qid){
     let w,h;const zw=o&&Number(o.zzw)>0?Number(o.zzw):0;
     if(zw){const cap=kind==='abk'?400:600,ww=Math.max(20,Math.min(cap,zw));w=ww;h=im.height*ww/im.width;}
     else [w,h]=_tplFitImage(im.width,im.height,kind);
-    out.push({bytes:_b64ToBytes(im.src),ext:'png',cx:Math.round(w*9525),cy:Math.round(h*9525),align:o&&['left','center','right'].includes(o.zzalign)?o.zzalign:'center',tag:qid&&idx>=0?qid+'_'+idx:''});
+    out.push({bytes:_zzBytesOf(im.src),ext:'png',cx:Math.round(w*9525),cy:Math.round(h*9525),align:o&&['left','center','right'].includes(o.zzalign)?o.zzalign:'center',tag:qid&&idx>=0?qid+'_'+idx:''});
   }
   return out;
 }
@@ -11137,7 +11157,7 @@ async function _zzExamSpec(kind,opts){
       const open=k==='nonchoice'||(sp0.options.length<2&&/^[填計]$/.test(String(it.type||'')));
       const sp=open?{stem:_tplQuestionText(it,false),options:[]}:sp0;
       items.push({id:it.id,no:qno,kind:open?'open':'choice',stem:_markUnderlineKeywords(sp.stem),options:sp.options.map(o=>_markUnderlineKeywords(o,'none')),layout:PAPER_LAYOUT_DRAFT[it.id]||{},
-        ans:normalizeWordLatex(String(it.ans||'').trim()),sol:normalizeWordLatex(String(it.sol||'').trim()),imgs:await _zzImages(it.imgs,kind,String(it.id).replace(/[^A-Za-z0-9]/g,'')),passage,lines:String(it.type)==='計'?4:0,src:k!=='group'?srcOf(it):''});
+        ans:normalizeWordLatex(String(it.ans||'').trim()),sol:normalizeWordLatex(String(it.sol||'').trim()),imgs:await _zzImages(it.imgs,kind,String(it.id).replace(/[^A-Za-z0-9]/g,'')),tables:(Array.isArray(it.tables)?it.tables:[]).map((t,ti)=>({...t,tag:String(it.id).replace(/[^A-Za-z0-9]/g,'')+'_'+ti})),passage,lines:String(it.type)==='計'?4:0,src:k!=='group'?srcOf(it):''});
     }
     const sc=kind!=='golden'?wzKindScore(k,items.length):null;
     sections.push({title:_PAPER_SECTION_LABEL[k],score:sc?sc.text:'',items});
@@ -11209,6 +11229,7 @@ async function _zzPreviewDocs(){
   return docs;
 }
 // Word 預覽：文字裡的 $…$ 先畫成算式再排版（匯出的 Word 檔內容不變，仍是 $…$ 供 MathType 轉換）；點進去編輯時才顯示原始 LaTeX
+const _pvKatexMemo=new Map();
 function _pvMathInto(text,span){
   if(!window.katex)return false;
   try{
@@ -11219,7 +11240,8 @@ function _pvMathInto(text,span){
       html+=esc(text.slice(pos,sp.a));
       const latex=text.slice(sp.a+w,sp.b-w).replace(/[\r\n]+/g,' ').trim();
       const l=typeof fixTexTypos==='function'?fixTexTypos(latex):latex;
-      html+=katex.renderToString(l,{throwOnError:false,displayMode:false});pos=sp.b;
+      let kh=_pvKatexMemo.get(l);if(kh===undefined){kh=katex.renderToString(l,{throwOnError:false,displayMode:false});if(_pvKatexMemo.size>3000)_pvKatexMemo.clear();_pvKatexMemo.set(l,kh);}
+      html+=kh;pos=sp.b;
     });
     html+=esc(text.slice(pos));span.innerHTML=html;return true;
   }catch(e){return false;}
@@ -11240,7 +11262,7 @@ async function _pvRenderWord0(){
   const host=document.getElementById('pvSheet');if(!host)return;
   const my=++_pvWordToken;host.className='pv-wordhost';host.style.zoom='';
   if(!PICKS.size){host.innerHTML='<div class="pv-word-msg">尚未選題</div>';return;}
-  host.innerHTML='<div class="pv-word-msg">正在依 Word 版面排版…</div>';
+  if(!host.querySelector('.zzpg'))host.innerHTML='<div class="pv-word-msg">正在依 Word 版面排版…</div>';   // 第一次才顯示；之後重排沿用舊頁面，算好再換，不閃白
   try{
     const docs=await _zzPreviewDocs();if(my!==_pvWordToken)return;
     if(paperZZStyle()==='xuli'&&docs[0]&&docs[0].parts&&docs[0].parts.kind!=='xuli'){host.innerHTML='<div class="pv-word-msg">目前載入的 Word 排版程式還是舊版，沒有許力專用格式。<br><small>請按 Ctrl+Shift+R（Mac：Cmd+Shift+R）強制重新整理頁面。</small></div>';return;}
@@ -11429,6 +11451,14 @@ async function _edOpen(tg,pt,where){
     if(m){const lab=document.createElement('span');lab.className='zz-ed-lab';lab.contentEditable='false';lab.textContent=m[1];lab.style.cssText='display:inline-block;width:'+Math.max(12,(par._zz&&par._zz.hang)||24)+'px;';stem.el.insertBefore(lab,stem.el.firstChild);}
   }
   try{_edOptColumns(par,stem.el,rec);}catch(_){}
+  // 選擇題的固定寬度答案括號「( )」在第一個 .zseg 開頭：編輯時整段內文會被藏起來，這裡複製一份放在編輯框前面，括號、題號維持原樣
+  if(hasLbl&&tg.kind==='q'){
+    const z0=par.querySelector(':scope>.zseg'),ks=z0?[...z0.children]:[];
+    if(ks[0]&&ks[0].textContent==='('){
+      let e=ks.findIndex(c=>c.textContent===')');
+      if(e>=0){if(ks[e+1]&&ks[e+1].textContent===' ')e++;ks.slice(0,e+1).forEach(c=>{const k=c.cloneNode(true);k.contentEditable='false';wrap.appendChild(k);});}
+    }
+  }
   wrap.appendChild(stem.el);
   if(tg.kind==='q'){
     const addX=(key,label,cls,multi)=>{
@@ -11676,12 +11706,11 @@ function _edRibbonSync(){
   const dis=(sel,v)=>rb.querySelectorAll(sel).forEach(b=>{b.disabled=!!v;});
   on('opt-four',lay.optionMode==='four');on('opt-two',lay.optionMode==='two');on('opt-one',lay.optionMode==='one');
   on('break',lay.breakBefore);on('keep',lay.keepTogether);on('ans',PV_SHOW_ANS);on('sol',PV_SHOW_SOL);
-  dis('[data-need="q"]',!rid);dis('[data-need="ed"]',!_ED);dis('[data-need="img"]',!_PVIMG);
+  dis('[data-need="q"]',!rid);dis('[data-need="ed"]',!_ED);dis('[data-need="img"]',!_PVIMG);dis('[data-need="tbl"]',!_PVTBL);
   let st={bold:false,italic:false,underline:false};
   if(_ED&&_ED.wrap.contains(document.activeElement)){try{st={bold:document.queryCommandState('bold'),italic:document.queryCommandState('italic'),underline:document.queryCommandState('underline')};}catch(_){}}
   on('bold',st.bold);on('italic',st.italic);on('underline',st.underline);
   const w=rb.querySelector('#rbImgW');if(w&&document.activeElement!==w)w.value=_PVIMG?Math.round(+_PVIMG.el.dataset.w0||_PVIMG.el.offsetWidth||0):'';
-  on('img-left',_PVIMG&&_PVIMG.al==='left');on('img-center',_PVIMG&&_PVIMG.al==='center');on('img-right',_PVIMG&&_PVIMG.al==='right');
   const cur=_edCur&&_edHost()&&_edFindPar(_edHost(),_edCur);
   _edHost()&&_edHost().querySelectorAll('.zz-cur').forEach(p=>{if(p!==cur)p.classList.remove('zz-cur');});
   if(cur)cur.classList.add('zz-cur');
@@ -11693,7 +11722,7 @@ document.addEventListener('selectionchange',()=>{
 // 重排完成後：重新標記可編輯段落、還原游標題目標示、圖片選取框、必要時把題目捲進視野
 function _edAfterRender(host){
   if(_ED&&!_ED.par.isConnected)_ED=null;   // 整頁重畫後舊的編輯框已不在（正常流程都先 commit，這裡只是保險）
-  _pvImgRebind(host);_edStatusCount();
+  _pvImgRebind(host);_tblRebind(host);_edStatusCount();
   if(_edReveal){_edReveal=false;const p=_edCur&&_edFindPar(host,_edCur);if(p){const r=p.getBoundingClientRect(),pv=document.getElementById('paperView'),b=pv.getBoundingClientRect();if(r.top<b.top+110||r.bottom>b.bottom-20)pv.scrollTop+=r.top-b.top-140;}}
   _edRibbonSync();
 }
@@ -11701,8 +11730,9 @@ function _edAfterRender(host){
 document.addEventListener('mousedown',function(e){
   if(!_edActive()||e.button!==0)return;
   const t=e.target;if(!t||!t.closest)return;
-  if(t.closest('#pvRibbon,#pvImgBox,#pvGrip,.zz-prompt,dialog,#mtEmbedDlg'))return;
+  if(t.closest('#pvRibbon,#pvImgBox,#pvGrip,.zz-prompt,dialog,#mtEmbedDlg,#pvTblPick'))return;
   if(t.closest('.zz-ed'))return;
+  if(_tblMouseDown(e))return;
   const img=t.closest('.pv-wordhost img.zzpic[data-zzimg]');
   if(img){e.preventDefault();_edPickImg(img.dataset.zzimg);return;}
   const par=t.closest('.pv-wordhost .zzp[data-qid],.pv-wordhost .zzp[data-sid],.pv-wordhost .zzp[data-oid],.pv-wordhost .zzp[data-pid]');
@@ -11710,9 +11740,202 @@ document.addEventListener('mousedown',function(e){
     const tg=_edTarget(par);
     if(tg){e.preventDefault();_pvImgClose();_edOpen(tg,{x:e.clientX,y:e.clientY},par.dataset.sid?'sol':null);return;}
   }
-  _pvImgClose();_edRibbonSync();
+  _pvImgClose();_tblDeselect();_edRibbonSync();
   if(_ED)_edCommit();
 },true);
+
+// 功能區的表格圖示（仿 Word：灰框格子＋藍色標示要動的列／欄）
+(function(){
+  const G='<g fill="none" stroke="#4a4f57" stroke-width="1.1"><rect x="3" y="4.5" width="18" height="15"/><path d="M3 9.5h18M3 14.5h18M9 4.5v15M15 4.5v15"/></g>';
+  const B='#2b6cd4',R='#d23b3b';
+  const sv=x=>'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">'+x+'</svg>';
+  const ar=(d,col)=>'<path d="'+d+'" fill="'+col+'"/>';
+  const ICO={
+    tbl:sv('<rect x="3" y="4.5" width="18" height="5" fill="#4a4f57"/>'+G),
+    ra:sv('<rect x="3" y="9.5" width="18" height="5" fill="'+B+'" opacity=".55"/>'+G+ar('M12 1.6l3 3.2h-6z',B)),
+    rb:sv('<rect x="3" y="9.5" width="18" height="5" fill="'+B+'" opacity=".55"/>'+G+ar('M12 22.4l3-3.2h-6z',B)),
+    cl:sv('<rect x="9" y="4.5" width="6" height="15" fill="'+B+'" opacity=".55"/>'+G+ar('M1.4 12l3.2-3v6z',B)),
+    cr:sv('<rect x="9" y="4.5" width="6" height="15" fill="'+B+'" opacity=".55"/>'+G+ar('M22.6 12l-3.2-3v6z',B)),
+    dr:sv('<rect x="3" y="9.5" width="18" height="5" fill="'+R+'" opacity=".45"/>'+G+'<path d="M9 10.5l6 3M15 10.5l-6 3" stroke="'+R+'" stroke-width="1.6"/>'),
+    dc:sv('<rect x="9" y="4.5" width="6" height="15" fill="'+R+'" opacity=".45"/>'+G+'<path d="M10 9l4 6M14 9l-4 6" stroke="'+R+'" stroke-width="1.6"/>'),
+    dt:sv(G+'<path d="M5 6.5l14 11M19 6.5l-14 11" stroke="'+R+'" stroke-width="1.8"/>')
+  };
+  document.querySelectorAll('#pvRibbon b[data-ico]').forEach(b=>{b.innerHTML=ICO[b.dataset.ico]||'';});
+})();
+// ── 表格（輸出時放在 Word 文字方塊裡）：預覽點格子改字、拖格線調欄寬／列高、功能區插入／加減列欄／刪除；存回題庫 tables ──
+let _PVTBL=null;   // {tag, rid, ti, r, c}：目前選取的表格與格子
+function _tblLocate(tag){const k=String(tag).lastIndexOf('_');if(k<0)return null;const qid=tag.slice(0,k),ti=+tag.slice(k+1);const rec=DB.find(x=>String(x.id).replace(/[^A-Za-z0-9]/g,'')===qid);return rec&&Array.isArray(rec.tables)&&rec.tables[ti]?{rec,ti,tb:rec.tables[ti]}:null;}
+function _tblDeselect(){if(_PVTBL){document.querySelectorAll('.zztbl.pv-tbl-sel').forEach(e=>e.classList.remove('pv-tbl-sel'));_PVTBL=null;_edRibbonSync();}}
+function _tblSelect(w,pos){document.querySelectorAll('.zztbl.pv-tbl-sel').forEach(e=>e.classList.remove('pv-tbl-sel'));w.classList.add('pv-tbl-sel');const tag=w.dataset.zztbl,L=_tblLocate(tag);_PVTBL=L?{tag,rid:L.rec.id,ti:L.ti,r:pos?pos.r:0,c:pos?pos.c:0}:null;_edRibbonSync();}
+function _tblRebind(host){if(!_PVTBL)return;const el=host.querySelector('.zztbl[data-zztbl="'+CSS.escape(_PVTBL.tag)+'"]');if(el)el.classList.add('pv-tbl-sel');else _PVTBL=null;}
+async function _tblSave(rec,tables){
+  const old=JSON.parse(JSON.stringify(rec.tables||[])),neu=JSON.parse(JSON.stringify(tables));
+  const ok=await _edSaveRec('q',rec,{tables:neu});
+  if(ok){_edHistPush({kind:'q',id:rec.id,patch:{tables:{b:old,a:neu}}});await _edRerender();}
+  return ok;
+}
+// 小動作（改格子字、拉欄寬列高、加減列欄、刪表格）：畫面上已經改好了，只更新記憶體並在背景存檔，不整份重新排版（整份重排在 22 頁的卷子要好幾百毫秒）
+let _tblIdle=null,_tblSaving=false;const _tblPend=new Map();
+// 靜音存檔（表格、圖片縮放）：畫面已經是改好的樣子，只更新記憶體並在背景存檔，不整份重新排版
+function _quietPersist(kind,rec,fields){
+  const id=kind==='p'?rec.groupId:rec.id,key=kind+'|'+id,cur=_tblPend.get(key);
+  Object.assign(rec,fields);
+  _tblPend.set(key,{kind,id,fields:{...(cur?cur.fields:{}),...fields}});_tblFlush();
+  // 分頁位置可能因內容變高變矮而改變：停手 8 秒後（且沒有在編輯）才悄悄重排一次
+  clearTimeout(_tblIdle);_tblIdle=setTimeout(()=>{if(!_ED&&!document.querySelector('.pv-wordhost .zztbl td[contenteditable=true]')&&_edActive())_edRerender();},8000);
+}
+function _tblPersist(rid,tables){
+  const rec=DB.find(x=>x.id===rid);if(!rec)return;
+  const old=JSON.parse(JSON.stringify(rec.tables||[])),neu=JSON.parse(JSON.stringify(tables));
+  _edHistPush({kind:'q',id:rid,patch:{tables:{b:old,a:JSON.parse(JSON.stringify(neu))}}});
+  _quietPersist('q',rec,{tables:neu});
+}
+// 背景存檔：同一時間只存一筆，連續操作只存最新的一版；存檔回來前記憶體裡的資料一律以「最新的」為準，不會被舊版蓋回去
+async function _tblFlush(){
+  if(_tblSaving)return;_tblSaving=true;
+  try{
+    while(_tblPend.size){
+      const [key,job]=_tblPend.entries().next().value;_tblPend.delete(key);
+      const find=()=>job.kind==='p'?PASSAGES[job.id]:DB.find(x=>x.id===job.id);
+      const r=find();if(!r)continue;
+      await _edSaveRec(job.kind,r,job.fields);
+      const r2=find(),nx=_tblPend.get(key);if(r2&&nx)Object.assign(r2,nx.fields);
+    }
+  }catch(e){console.error(e);}
+  finally{_tblSaving=false;}
+}
+function _tblDom(tag){return document.querySelector('.pv-wordhost .zztbl[data-zztbl="'+CSS.escape(tag)+'"]');}
+// 表格在畫面上的外框（span.zztbl／.zzshape／svg／.ztx／table）跟著欄寬列高更新
+function _tblFit(w){
+  const tbl=w.querySelector('table');if(!tbl)return;
+  const cols=[...tbl.querySelectorAll('colgroup col')],W=cols.reduce((a,c)=>a+(parseFloat(c.style.width)||0),0);
+  tbl.style.width=W+'px';
+  const sh=w.querySelector('.zzshape'),tx=w.querySelector('.ztx'),sv=w.querySelector('svg'),rc=w.querySelector('svg rect');
+  const H=tbl.offsetHeight;
+  w.style.width=W+'px';if(sh){sh.style.width=W+'px';sh.style.height=H+'px';}if(tx)tx.style.width=W+'px';
+  if(sv){sv.setAttribute('width',W);sv.setAttribute('height',H);}if(rc){rc.setAttribute('width',W);rc.setAttribute('height',H);}
+}
+function _tblCellPos(td){const tr=td.parentElement,tb=tr.parentElement;return{r:[...tb.children].indexOf(tr),c:[...tr.children].indexOf(td)};}
+function _tblCommitCell(td,tag,r,c){
+  td.removeAttribute('contenteditable');
+  const w=td.closest('.zztbl');if(w)_tblFit(w);
+  if(!td._dirty)return;
+  const L=_tblLocate(tag);if(!L||!L.tb.rows[r]||L.tb.rows[r][c]===undefined)return;
+  const txt=td.innerText.replace(/\u200b/g,'').replace(/\n+$/,'');
+  if(String(L.tb.rows[r][c])===txt)return;
+  const tables=JSON.parse(JSON.stringify(L.rec.tables));tables[L.ti].rows[r][c]=txt;
+  _tblPersist(L.rec.id,tables);
+}
+function _tblActivate(td,pt){
+  const w=td.closest('.zztbl'),tag=w.dataset.zztbl,pos=_tblCellPos(td);
+  td.contentEditable='true';td._dirty=false;td.focus();
+  td.addEventListener('input',()=>{td._dirty=true;},{once:false});
+  td.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();td.blur();}else if(ev.key==='Escape'){td._dirty=false;td.blur();}});
+  td.addEventListener('paste',ev=>{ev.preventDefault();const t=(ev.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t);});
+  td.addEventListener('blur',()=>{_tblCommitCell(td,tag,pos.r,pos.c);},{once:true});
+  try{const sel=getSelection(),rg=pt&&document.caretRangeFromPoint?document.caretRangeFromPoint(pt.x,pt.y):null;sel.removeAllRanges();if(rg&&td.contains(rg.startContainer)){sel.addRange(rg);}else{const r2=document.createRange();r2.selectNodeContents(td);r2.collapse(false);sel.addRange(r2);}}catch(_){}
+}
+function _tblMouseDown(e){
+  const td=e.target.closest&&e.target.closest('.pv-wordhost .zztbl td');
+  if(!td)return false;
+  if(td.isContentEditable)return true;   // 已在改這格：讓瀏覽器自己放游標
+  const w=td.closest('.zztbl'),rc=td.getBoundingClientRect();
+  e.preventDefault();
+  if(e.clientX>rc.right-5){_tblDragStart(e,td,'col');return true;}
+  if(e.clientY>rc.bottom-4){_tblDragStart(e,td,'row');return true;}
+  const tag=w.dataset.zztbl,pos=_tblCellPos(td),pt={x:e.clientX,y:e.clientY};
+  _pvImgClose();_tblSelect(w,pos);
+  if(_ED){_edCommit().then(async()=>{await _edRender;const t2=_edHost().querySelector('.zztbl[data-zztbl="'+CSS.escape(tag)+'"]'),tr=t2&&t2.querySelectorAll('tr')[pos.r],td2=tr&&tr.children[pos.c];if(t2){_tblSelect(t2,pos);}if(td2)_tblActivate(td2,null);});return true;}
+  _tblActivate(td,pt);return true;
+}
+function _tblDragStart(e,td,kind){
+  const w=td.closest('.zztbl'),tag=w.dataset.zztbl,L=_tblLocate(tag);if(!L)return;
+  const pos=_tblCellPos(td);_tblSelect(w,pos);
+  const tbl=w.querySelector('table'),cols=[...tbl.querySelectorAll('colgroup col')],tr=td.parentElement;
+  const nc=L.tb.rows[0].length,colW0=(L.tb.colW&&L.tb.colW.length===nc?L.tb.colW:Array(nc).fill(1400)).map(Number);
+  const sumTw=colW0.reduce((a,b)=>a+b,0)||1,pxTw=tbl.getBoundingClientRect().width/sumTw;
+  const zoomK=tbl.offsetWidth?tbl.getBoundingClientRect().width/tbl.offsetWidth:1;   // 預覽縮放（窄螢幕時整頁有 zoom）
+  const c0=parseFloat(cols[pos.c]&&cols[pos.c].style.width)||td.offsetWidth,h0=tr.offsetHeight,x0=e.clientX,y0=e.clientY;
+  let nw=c0,nh=h0;
+  const mv=ev=>{
+    if(kind==='col'){nw=Math.max(18,c0+(ev.clientX-x0)/zoomK);if(cols[pos.c])cols[pos.c].style.width=nw+'px';}
+    else{nh=Math.max(12,h0+(ev.clientY-y0)/zoomK);tr.style.height=nh+'px';}
+    _tblFit(w);
+  };
+  const up=()=>{
+    document.removeEventListener('mousemove',mv,true);document.removeEventListener('mouseup',up,true);
+    const tables=JSON.parse(JSON.stringify(L.rec.tables)),t=tables[L.ti];
+    if(kind==='col'){t.colW=colW0.slice();t.colW[pos.c]=Math.max(500,Math.round(nw*zoomK/(pxTw)));}
+    else{const n=t.rows.length;t.rowH=Array.isArray(t.rowH)?t.rowH.slice():Array(n).fill(+t.rowH||440);while(t.rowH.length<n)t.rowH.push(440);t.rowH[pos.r]=Math.max(300,Math.round(nh*zoomK/pxTw));}
+    _tblPersist(L.rec.id,tables);
+  };
+  document.addEventListener('mousemove',mv,true);document.addEventListener('mouseup',up,true);
+}
+document.addEventListener('mousemove',function(e){
+  const td=e.target&&e.target.closest&&e.target.closest('.pv-wordhost .zztbl td');if(!td||td.isContentEditable)return;
+  const rc=td.getBoundingClientRect();td.style.cursor=e.clientX>rc.right-5?'col-resize':(e.clientY>rc.bottom-4?'row-resize':'text');
+},true);
+async function edTblAdd(R,C){
+  const rid=_edCurRid();if(!rid){_edToast('先點一下要加表格的題目');return;}
+  if(!(R>=1&&C>=1&&R<=30&&C<=12))return;
+  if(_ED)await _edCommit();await _edRender;
+  const rec=DB.find(x=>x.id===rid);if(!rec)return;
+  const cw=Math.max(700,Math.min(1800,Math.round(7200/C)));
+  const tb={id:'t'+Date.now().toString(36),rows:Array.from({length:R},()=>Array(C).fill('')),colW:Array(C).fill(cw),rowH:Array(R).fill(440)};
+  _edReveal=true;await _tblSave(rec,[...(rec.tables||[]),tb]);
+}
+// 像 Word：按「表格」出現格子，滑過去選大小（欄×列），點一下就插入
+function _tblPickClose(){const e=document.getElementById('pvTblPick');if(e)e.remove();}
+function edTblPicker(){
+  if(document.getElementById('pvTblPick')){_tblPickClose();return;}
+  if(!_edCurRid()){_edToast('先點一下要加表格的題目');return;}
+  const btn=document.querySelector('#pvRibbon [data-act="tbl-add"]'),rc=btn.getBoundingClientRect();
+  const pk=document.createElement('div');pk.id='pvTblPick';
+  const NC=10,NR=8;let cells='';for(let r=1;r<=NR;r++)for(let c=1;c<=NC;c++)cells+='<i data-r="'+r+'" data-c="'+c+'"></i>';
+  pk.innerHTML='<div class="tp-lab">插入表格</div><div class="tp-grid" style="grid-template-columns:repeat('+NC+',18px)">'+cells+'</div><div class="tp-hint">滑過格子選大小，點一下插入</div>';
+  document.body.appendChild(pk);
+  pk.style.left=Math.max(6,Math.min(rc.left,window.innerWidth-pk.offsetWidth-6))+'px';pk.style.top=(rc.bottom+6)+'px';
+  const lab=pk.querySelector('.tp-lab'),grid=pk.querySelector('.tp-grid');
+  const hi=(r,c)=>{grid.querySelectorAll('i').forEach(i=>i.classList.toggle('on',+i.dataset.r<=r&&+i.dataset.c<=c));lab.textContent=r&&c?c+' 欄 × '+r+' 列 表格':'插入表格';};
+  grid.addEventListener('mouseover',e=>{const i=e.target.closest('i');if(i)hi(+i.dataset.r,+i.dataset.c);});
+  grid.addEventListener('mouseleave',()=>hi(0,0));
+  grid.addEventListener('click',e=>{const i=e.target.closest('i');if(!i)return;_tblPickClose();edTblAdd(+i.dataset.r,+i.dataset.c);});
+}
+document.addEventListener('mousedown',e=>{const pk=document.getElementById('pvTblPick');if(pk&&!e.target.closest('#pvTblPick,[data-act="tbl-add"]'))pk.remove();},true);
+// 在選取的格子上方／下方插入列、左方／右方插入欄，刪除所在列／欄（跟 Word 表格版面功能一樣）
+async function edTblOp(op){
+  if(!_PVTBL){_edToast('先點一下表格裡的格子');return;}
+  const L=_tblLocate(_PVTBL.tag);if(!L)return;
+  const w=_tblDom(_PVTBL.tag),tbl=w&&w.querySelector('table');
+  const tables=JSON.parse(JSON.stringify(L.rec.tables)),t=tables[L.ti],nc=t.rows[0]?t.rows[0].length:1;
+  const r=Math.min(_PVTBL.r||0,t.rows.length-1),c=Math.min(_PVTBL.c||0,nc-1);
+  t.colW=(t.colW&&t.colW.length===nc)?t.colW.map(Number):Array(nc).fill(1400);
+  t.rowH=Array.isArray(t.rowH)?t.rowH.slice():Array(t.rows.length).fill(+t.rowH||440);
+  const avg=Math.round(t.colW.reduce((a,b)=>a+b,0)/nc)||1400;
+  const trs=tbl?[...tbl.querySelectorAll('tbody>tr')]:[],cols=tbl?[...tbl.querySelectorAll('colgroup col')]:[];
+  const sumTw=t.colW.reduce((a,b)=>a+b,0)||1,pxTw=tbl?tbl.getBoundingClientRect().width/sumTw/((tbl.offsetWidth?tbl.getBoundingClientRect().width/tbl.offsetWidth:1)||1):0.06;
+  const blank=td=>{td.querySelectorAll('.zseg span').forEach(sp=>{sp.textContent='\u200b';});td.removeAttribute('contenteditable');return td;};
+  const newRow=(ref,at)=>{const nr=ref.cloneNode(true);nr.querySelectorAll('td').forEach(blank);at==='before'?ref.before(nr):ref.after(nr);};
+  const newCol=(at)=>{const px=avg*pxTw;const nc2=cols[c].cloneNode(true);nc2.style.width=px+'px';at==='before'?cols[c].before(nc2):cols[c].after(nc2);trs.forEach(tr=>{const ref=tr.children[c];if(!ref)return;const nt=blank(ref.cloneNode(true));at==='before'?ref.before(nt):ref.after(nt);});};
+  if(op==='rowAbove'){t.rows.splice(r,0,Array(nc).fill(''));t.rowH.splice(r,0,t.rowH[r]);if(trs[r])newRow(trs[r],'before');_PVTBL.r=r+1;}
+  else if(op==='rowBelow'){t.rows.splice(r+1,0,Array(nc).fill(''));t.rowH.splice(r+1,0,t.rowH[r]);if(trs[r])newRow(trs[r],'after');}
+  else if(op==='colLeft'){t.rows.forEach(x=>x.splice(c,0,''));t.colW.splice(c,0,avg);if(cols[c])newCol('before');_PVTBL.c=c+1;}
+  else if(op==='colRight'){t.rows.forEach(x=>x.splice(c+1,0,''));t.colW.splice(c+1,0,avg);if(cols[c])newCol('after');}
+  else if(op==='delRow'){if(t.rows.length<=1){_edToast('表格至少要有一列（要全部刪掉請按「刪表格」）');return;}t.rows.splice(r,1);t.rowH.splice(r,1);if(trs[r])trs[r].remove();_PVTBL.r=Math.min(r,t.rows.length-1);}
+  else if(op==='delCol'){if(nc<=1){_edToast('表格至少要有一欄（要全部刪掉請按「刪表格」）');return;}t.rows.forEach(x=>x.splice(c,1));t.colW.splice(c,1);if(cols[c])cols[c].remove();trs.forEach(tr=>{if(tr.children[c])tr.children[c].remove();});_PVTBL.c=Math.min(c,nc-2);}
+  else return;
+  if(w)_tblFit(w);
+  _tblPersist(L.rec.id,tables);
+}
+async function edTblDel(){
+  if(!_PVTBL)return;const L=_tblLocate(_PVTBL.tag);if(!L)return;
+  if(!confirm('要刪除這個表格嗎？（可用 Ctrl+Z 復原）'))return;
+  const tables=JSON.parse(JSON.stringify(L.rec.tables));tables.splice(L.ti,1);
+  const w=_tblDom(_PVTBL.tag);_PVTBL=null;
+  // 後面的表格代號（題目id_序號）會往前移，畫面一次重排才對得上；刪最後一個表格時直接就地移除
+  if(L.ti===L.rec.tables.length-1&&w){w.remove();_tblPersist(L.rec.id,tables);_edRibbonSync();}
+  else await _tblSave(L.rec,tables);
+}
 async function _edPickImg(tag){
   if(_ED)await _edCommit();
   await _edRender;
@@ -11729,15 +11952,15 @@ let _PVIMG=null;
 function _pvImgFind(tag){const k=tag.lastIndexOf('_');if(k<0)return null;const qid=tag.slice(0,k),idx=+tag.slice(k+1);if(/^P[A-Za-z0-9]/.test(qid)&&!DB.some(x=>String(x.id).replace(/[^A-Za-z0-9]/g,'')===qid)){const g=Object.keys(PASSAGES).find(x=>'P'+String(x).replace(/[^A-Za-z0-9]/g,'')===qid),ps=g&&PASSAGES[g];return ps&&ps.imgs&&ps.imgs[idx]?{it:ps,idx,passage:true}:null;}const it=DB.find(x=>String(x.id).replace(/[^A-Za-z0-9]/g,'')===qid);return it&&it.imgs&&it.imgs[idx]?{it,idx}:null;}
 function _pvImgClose(){if(_PVIMG){_PVIMG.box.remove();_PVIMG=null;}const p=document.querySelector('.zz-prompt');if(p)p.remove();_edRibbonSync();}
 function _pvImgPlace(){if(!_PVIMG)return;if(!_PVIMG.el.isConnected){_PVIMG.box.style.display='none';return;}_PVIMG.box.style.display='';const r=_PVIMG.el.getBoundingClientRect(),b=_PVIMG.box;b.style.left=r.left+'px';b.style.top=r.top+'px';b.style.width=r.width+'px';b.style.height=r.height+'px';}
-(function(){const st=document.createElement('style');st.textContent='#pvImgBox .pvib-act{position:absolute;left:0;top:-26px;display:flex;gap:4px;z-index:3}#pvImgBox .pvib-act button{font:600 11px/1 system-ui,sans-serif;width:56px;height:22px;padding:0;text-align:center;white-space:nowrap;border:1px solid #850103;background:#fff;color:#850103;border-radius:6px;cursor:pointer;pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.18)}#pvImgBox .pvib-act button:hover{background:#850103;color:#fff}';document.head.appendChild(st);})();
+(function(){const st=document.createElement('style');st.textContent='#pvImgBox .pvib-act{position:absolute;left:0;top:-26px;display:flex;gap:4px;z-index:3}#pvImgBox .pvib-act button{font:600 11px/1 system-ui,sans-serif;width:56px;height:22px;padding:0;text-align:center;white-space:nowrap;border:1px solid #850103;background:#fff;color:#850103;border-radius:6px;cursor:pointer;pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.18)}#pvImgBox .pvib-act button:hover{background:#850103;color:#fff}#pvImgBox .pvib-act .pvib-x{width:24px;font-size:12px}';document.head.appendChild(st);})();
 function _pvImgSelect(el){
   _pvImgClose();const f=_pvImgFind(el.dataset.zzimg||'');if(!f)return;
   const box=document.createElement('div');box.id='pvImgBox';
-  box.innerHTML=['nw','n','ne','e','se','s','sw','w'].map(c=>'<i class="pvib-h pvib-'+c+'" data-c="'+c+'"></i>').join('')+'<span class="pvib-badge"></span><span class="pvib-act"><button type="button" data-a="edit" title="編輯這張圖（繪圖用數學工具、圖檔開圖片編輯器）">✐ 編輯</button><button type="button" data-a="swap" title="換成新的圖檔">⇄ 更換</button></span>';
+  box.innerHTML=['nw','n','ne','e','se','s','sw','w'].map(c=>'<i class="pvib-h pvib-'+c+'" data-c="'+c+'"></i>').join('')+'<span class="pvib-badge"></span><span class="pvib-act"><button type="button" data-a="edit" title="編輯這張圖（繪圖用數學工具；圖檔可塗白、裁切、貼上換圖）">✐ 編輯</button><button type="button" data-a="del" class="pvib-x" title="刪除這張圖（Delete）">✕</button></span>';
   document.body.appendChild(box);
   const al=f.it.imgs[f.idx].zzalign||'center';
   _PVIMG={el,box,tag:el.dataset.zzimg,al,keep:true};_pvImgPlace();
-  box.querySelectorAll('.pvib-act button').forEach(b=>{b.onpointerdown=ev=>ev.stopPropagation();b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();if(b.dataset.a==='edit')edImgEdit();else edImgSwap();};});
+  box.querySelectorAll('.pvib-act button').forEach(b=>{b.onpointerdown=ev=>ev.stopPropagation();b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();if(b.dataset.a==='edit')edImgEdit();else edImgDelete();};});
   const badge=box.querySelector('.pvib-badge'),base0=+el.dataset.w0||el.offsetWidth;
   const showB=(w,h)=>{badge.textContent=Math.round(w)+' × '+Math.round(h)+' px';};
   showB(base0,base0*el.offsetHeight/(el.offsetWidth||1));
@@ -11745,20 +11968,24 @@ function _pvImgSelect(el){
     ev.preventDefault();ev.stopPropagation();h.setPointerCapture(ev.pointerId);
     const r0=el.getBoundingClientRect(),w0=r0.width,h0=r0.height,x0=ev.clientX,y0=ev.clientY,z=el.offsetWidth?r0.width/el.offsetWidth:1,base=+el.dataset.w0||w0;   // z：預覽縮放（窄螢幕時 host 有 zoom），滑鼠位移是螢幕像素，要除掉才會貼著游標
     h.onpointermove=e=>{const nw=_edResizeW(h.dataset.c,w0,h0,e.clientX-x0,e.clientY-y0,24);el.style.width=(nw/z)+'px';el.style.height=(nw*h0/w0/z)+'px';_pvImgPlace();showB(base*nw/w0,base*nw/w0*h0/w0);};
-    h.onpointerup=e=>{h.onpointermove=h.onpointerup=null;const rw=el.getBoundingClientRect().width;_pvImgSave({zzw:_edClampZzw(base*rw/w0)});};
+    h.onpointerup=e=>{h.onpointermove=h.onpointerup=null;const rw=el.getBoundingClientRect().width;_pvImgSave({zzw:_edClampZzw(base*rw/w0)},true);};
   });
   _edRibbonSync();
 }
 // 圖片修改一律走這裡：存回題庫＋記入復原歷程＋重排後保持選取
-async function _edImgMutate(fn,keep){
+async function _edImgMutate(fn,keep,quiet){
   if(!_PVIMG)return false;const f=_pvImgFind(_PVIMG.tag);if(!f)return false;
   const before=f.it.imgs,after=fn(before,f.idx),kind=f.passage?'p':'q';
   _PVIMG.keep=keep!==false;
+  if(quiet){   // 拖把手縮放：畫面上已經是新大小，只更新記憶體＋背景存檔，不整份重排
+    _edHistPush({kind,id:f.passage?f.it.groupId:f.it.id,patch:{imgs:{b:before,a:after}}});
+    _quietPersist(kind,f.it,{imgs:after});return true;
+  }
   const ok=await _edSaveRec(kind,f.it,{imgs:after});
   if(ok)_edHistPush({kind,id:f.passage?f.it.groupId:f.it.id,patch:{imgs:{b:before,a:after}}});
   await _edRerender();return ok;
 }
-function _pvImgSave(patch){return _edImgMutate((imgs,i)=>_edImgsPatch(imgs,i,patch));}
+function _pvImgSave(patch,quiet){return _edImgMutate((imgs,i)=>_edImgsPatch(imgs,i,patch),undefined,quiet);}
 function edImgAlign(a){if(_PVIMG)_pvImgSave({zzalign:a});}
 // 選取圖片後：編輯＝用數學工具回編（只限用數學工具畫的圖）；更換＝選新圖檔換掉，大小與對齊維持不變
 async function edImgEdit(){
@@ -11888,15 +12115,20 @@ function _edStatus(state,msg){
 }
 function _edStatusCount(){
   const h=_edHost(),c=document.getElementById('pvStatusCount');if(!h||!c)return;
-  c.textContent=h.querySelectorAll('.zzp[data-qid]').length+' 題 · '+h.querySelectorAll('.zzpg').length+' 頁';
+  const nq=h.querySelectorAll('.zzp[data-qid]').length,np=h.querySelectorAll('.zzpg').length;
+  c.textContent=nq+' 題 · '+np+' 頁';
+  // 預覽有頁面卻一題都點不到＝瀏覽器還在用舊版的 Word 排版程式（沒有題目書籤）：直接告訴使用者，不要默默不能編輯
+  const stale=np>0&&nq===0&&(PICKS&&PICKS.size>0);
+  c.style.color=stale?'#c0392b':'';c.style.fontWeight=stale?'700':'';
+  if(stale)c.textContent='0 題可編輯・Word 排版程式是舊版，請按 Cmd+Shift+R（Windows：Ctrl+Shift+R）強制重新整理';
 }
 
 // ── 功能區按鈕對應 ──
 (function(){
   const A={undo:()=>edUndo(),redo:()=>edRedo(),bold:()=>edFmt('bold'),italic:()=>edFmt('italic'),underline:()=>edFmt('underline'),sup:()=>edSupSub('^'),sub:()=>edSupSub('_'),eq:()=>edInsertEq(),
-    'img-left':()=>edImgAlign('left'),'img-center':()=>edImgAlign('center'),'img-right':()=>edImgAlign('right'),'img-reset':()=>edImgReset(),'img-del':()=>edImgDelete(),'img-edit':()=>edImgEdit(),'img-swap':()=>edImgSwap(),strike:()=>edFmt('strikeThrough'),clear:()=>edClearFmt(),chars:()=>edToggleChars(),mtfig:()=>edMt('fig'),mtedit:()=>edMt('edit'),imgadd:()=>edAddImage(),
+    'img-reset':()=>edImgReset(),'img-del':()=>edImgDelete(),'img-edit':()=>edImgEdit(),strike:()=>edFmt('strikeThrough'),clear:()=>edClearFmt(),chars:()=>edToggleChars(),mtfig:()=>edMt('fig'),mtedit:()=>edMt('edit'),imgadd:()=>edAddImage(),
     'opt-four':()=>edLayout('optionMode','four'),'opt-two':()=>edLayout('optionMode','two'),'opt-one':()=>edLayout('optionMode','one'),
-    'break':()=>edLayout('breakBefore','toggle'),keep:()=>edLayout('keepTogether','toggle'),'layout-reset':()=>edRestoreLayout(),up:()=>edNudge(-1),down:()=>edNudge(1),qdel:()=>edRemoveQ(),ans:()=>edToggleShow('ans'),sol:()=>edToggleShow('sol')};
+    'break':()=>edLayout('breakBefore','toggle'),keep:()=>edLayout('keepTogether','toggle'),'layout-reset':()=>edRestoreLayout(),up:()=>edNudge(-1),down:()=>edNudge(1),qdel:()=>edRemoveQ(),'tbl-add':()=>edTblPicker(),'tbl-ra':()=>edTblOp('rowAbove'),'tbl-rb':()=>edTblOp('rowBelow'),'tbl-cl':()=>edTblOp('colLeft'),'tbl-cr':()=>edTblOp('colRight'),'tbl-dr':()=>edTblOp('delRow'),'tbl-dc':()=>edTblOp('delCol'),'tbl-del':()=>edTblDel(),ans:()=>edToggleShow('ans'),sol:()=>edToggleShow('sol')};
   const rb=document.getElementById('pvRibbon');if(!rb)return;
   rb.addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault();});   // 按功能區不要搶走編輯框的選取
   rb.addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(b&&!b.disabled&&A[b.dataset.act])A[b.dataset.act]();});
@@ -12068,9 +12300,9 @@ async function downloadWordDoc(){
   <script src="paper-layouts.js"></script>
   <script src="paper-metadata.js"></script>
   <script src="paper-output.js"></script>
-  <script src="zz-exam-docx.js?v=20261217d"></script>
-  <script src="zz-docx-html.js?v=20261217c"></script>
-  <script src="mt-embed-client.js"></script>
+  <script src="zz-exam-docx.js?v=20261217j"></script>
+  <script src="zz-docx-html.js?v=20261217e"></script>
+  <script src="mt-embed-client.js?v=20261217g"></script>
   <script src="announce.js"></script>
   <script src="patchnotes.js" defer></script>
   <script src="refresh.js" defer></script>
