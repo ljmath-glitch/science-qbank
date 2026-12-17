@@ -639,6 +639,19 @@ ${st('ZXQ', '茲茲題目', 'ZXQ', `<w:numPr><w:numId w:val="2"/></w:numPr><w:ta
   // 只有「單張、不太寬」的圖適合靠右浮動；多張或橫條形的圖放題目下方，避免把文字擠成一窄欄
   const xlCanFloat = (imgs) => !!imgs && imgs.length === 1 && imgs[0].cx / imgs[0].cy <= 2.2;
   const xlStemLines = (stem) => Math.max(1, Math.ceil(visLen(String(stem || '')) / 9300));
+  // 判斷這題的圖能不能靠右浮動：圖高不能超過這題文字高度，否則會頂到下一題（改放題目下方）；回傳垂直位移（EMU），讓圖底和題目底對齊
+  const xlPlanFloat = (it) => {
+    if (!xlCanFloat(it.imgs)) return null;
+    const im = it.imgs[0], k = Math.min(1, 6.5 * 360000 / im.cx), cx = im.cx * k, cy = im.cy * k;
+    const availW = 9366 - Math.round(cx / 635) - 250;
+    if (availW < 3600) return null;
+    const nl = (t) => Math.max(1, Math.ceil(visLen(String(t || '')) / availW));
+    const stemL = nl(it.stem);
+    let optL = 0; (it.options || []).forEach((o) => { optL += nl(o); });
+    const lineCm = 0.56, textH = (stemL + optL) * lineCm, imgH = cy / 360000;
+    if (imgH + 0.15 > textH) return null;
+    return { vOff: Math.max(0, Math.min(stemL * lineCm, textH - imgH - 0.1)) * 360000 };
+  };
   function xlPassage(ps, ctx, below) {
     const imgs = ps.imgs || [];
     below = below || !xlCanFloat(imgs);
@@ -661,9 +674,9 @@ ${st('ZXQ', '茲茲題目', 'ZXQ', `<w:numPr><w:numId w:val="2"/></w:numPr><w:ta
       if (spec.xuliHeadings) body += xlPara(xlRun(xlText(sec.title) + (sec.score ? '（' + xlText(sec.score) + '）' : ''), { b: true }), { jc: 'left', kn: true, ind: { l: 0 } });
       for (const it of sec.items) {
         if (it.passage) body += xlPassage(it.passage, ctx, below);
-        const lines = xlStemLines(it.stem), vOff = (lines * 0.56 + 0.1) * 360000;
-        const flo = !below && xlCanFloat(it.imgs);
-        const floats = flo ? xlFloatPic(it.imgs[0], ctx, vOff) : '';
+        const plan = below ? null : xlPlanFloat(it);
+        const flo = !!plan;
+        const floats = flo ? xlFloatPic(it.imgs[0], ctx, plan.vOff) : '';
         if (it.kind === 'open') {
           const stem = String(it.stem).replace(/[＿_]{2,}/g, '【　　　　】');
           body += xlPara(floats + [xlRun(it.no + '.'), R('\t', xlF()), xlRun(xlText(stem))].join(''), { ind: { l: XL.left, h: XL.left } });
