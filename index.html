@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+<script>window.__jsErrs=[];window.addEventListener('error',function(e){try{window.__jsErrs.push(String(e.filename||'').split('/').pop().split('?')[0]+(e.lineno?':'+e.lineno:'')+' '+(e.message||'載入失敗'));}catch(x){}},true);</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#850103">
@@ -7004,6 +7005,11 @@ function _pvRunningHeader(){
 }
 // 把題目切成一張張 B4/A4 紙（用實際量測換頁，超過頁高就換下一張，像 Word）。
 function _pvRenderPaged(outputHost,editable=true){
+  if(!outputHost&&paperZZStyle()==='xuli'&&(typeof ZZDocHtml==='undefined'||typeof ZZExam==='undefined'||!ZZExam.buildParts)){
+    const h=document.getElementById('pvSheet');
+    if(h){h.className='pv-wordhost';h.innerHTML='<div class="pv-word-msg">Word 排版程式沒有載入成功，所以無法顯示許力專用版面。<br><small>ZZExam：'+typeof ZZExam+'　ZZDocHtml：'+typeof ZZDocHtml+'<br>錯誤紀錄：'+esc((window.__jsErrs||[]).slice(0,6).join('；')||'（無）')+'<br>請把這段文字截圖給我。</small></div>';}
+    return;
+  }
   if(!outputHost&&PV_WORD_VIEW&&typeof ZZDocHtml!=='undefined'&&typeof ZZExam!=='undefined'&&ZZExam.buildParts)return _pvRenderWord();
   if(typeof syncPaperMetadataControls==='function')syncPaperMetadataControls();
   const kind=paperPreviewKind();
