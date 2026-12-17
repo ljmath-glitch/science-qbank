@@ -655,7 +655,7 @@ ${st('ZXQ', '茲茲題目', 'ZXQ', `<w:numPr><w:numId w:val="2"/></w:numPr><w:ta
   function xlPassage(ps, ctx, below) {
     const imgs = ps.imgs || [];
     below = below || !xlCanFloat(imgs);
-    let runs = xlRun('【題組】', { b: true }) + xlRun(xlText(ps.text || ''));
+    let runs = xlRun('【題組】', { b: true }) + bmWrap(ps.gid, xlRun(xlText(ps.text || '')), 'zzg_0_');   // 書籤：預覽點擊就地編輯題組文章用
     if (!below) imgs.forEach((img) => { runs = xlFloatPic(img, ctx, 0) + runs; });
     let x = xlPara(runs, { jc: 'both', ind: { l: 0 }, sb: 40, sa: 40 });
     if (below) imgs.forEach((img) => { x += xlPara(picRun(img, ctx), { jc: 'left', ind: { l: XL.left } }); });
@@ -679,12 +679,12 @@ ${st('ZXQ', '茲茲題目', 'ZXQ', `<w:numPr><w:numId w:val="2"/></w:numPr><w:ta
         const floats = flo ? xlFloatPic(it.imgs[0], ctx, plan.vOff) : '';
         if (it.kind === 'open') {
           const stem = String(it.stem).replace(/[＿_]{2,}/g, '【　　　　】');
-          body += xlPara(floats + [xlRun(it.no + '.'), R('\t', xlF()), xlRun(xlText(stem))].join(''), { ind: { l: XL.left, h: XL.left } });
+          body += xlPara(bmWrap(it.id, floats + [xlRun(it.no + '.'), R('\t', xlF()), xlRun(xlText(stem))].join('')), { ind: { l: XL.left, h: XL.left } });
         } else {
           if (it.no !== expect) { curNum = XL_NUMNEXT++; XL_NUMS.push({ id: curNum, start: it.no }); expect = it.no; }
           let runs = floats + xlBracket(it.ans) + xlRun(xlText(it.stem));
           (it.options || []).forEach((o) => { runs += '<w:r><w:br/></w:r>' + xlRun(xlText(o)); });
-          body += xlPara(runs, { num: curNum, ind: { l: XL.left, h: XL.hang } });
+          body += xlPara(bmWrap(it.id, runs), { num: curNum, ind: { l: XL.left, h: XL.hang } });
           expect = it.no + 1;
         }
         if (!flo) (it.imgs || []).forEach((img) => { body += xlPara(picRun(img, ctx), { jc: 'left', ind: { l: XL.left }, sa: 80 }); });
