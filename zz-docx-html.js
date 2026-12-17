@@ -74,6 +74,7 @@
     const sh = kid(el, 'shd'); if (sh) o.hl = hex(wa(sh, 'fill'));
     const u = kid(el, 'u'); if (u) o.u = wa(u, 'val');
     if (kid(el, 'vanish')) o.vanish = true;
+    if (kid(el, 'fitText')) o.fit = true;
     if (kid(el, 'b')) o.b = true;
     return o;
   }
@@ -288,7 +289,11 @@
       if (n.localName === 'fldSimple') { doRuns([...n.children], extraR); return; }
       if (n.localName !== 'r') return;
       const rr = mergeR(mergeR(baseR, extraR), rprOf(kid(n, 'rPr')));
-      if (rr.vanish && !ctx.showHidden) return;
+      if (rr.vanish && !ctx.showHidden) {
+        // 固定寬度括號（fitText）裡的隱藏答案：Word 仍保留它的寬度，預覽用看不見的佔位字，括號寬度才與 Word 一致
+        if (rr.fit) { const s = document.createElement('span'); s.style.cssText = rStyle(rr) + 'visibility:hidden;'; s.textContent = 'A'; s.setAttribute('aria-hidden', 'true'); seg.appendChild(s); any = true; }
+        return;
+      }
       [...n.children].forEach((c) => {
         if (c.localName === 'rPr') return;
         if (c.localName === 't') {
