@@ -210,6 +210,12 @@
       if (m) el.src = m;
     }
     if (inl) return { el, anchored: false };
+    // 文繞圖（wrapSquare，靠右）：用 CSS float 讓文字（含後面的段落）繞過圖片，跟 Word 一樣不會蓋到字
+    if (kid(anc, 'wrapSquare') && el.tagName === 'IMG') {
+      const pvv = kid(anc, 'positionV'), yy = pvv && kid(pvv, 'posOffset') ? +kid(pvv, 'posOffset').textContent * PX_EMU : 0;
+      el.style.cssText += `;float:right;margin:${Math.max(0, yy)}px 0 4px 12px;`;
+      return { el, anchored: false };
+    }
     const ph = kid(anc, 'positionH'), pv = kid(anc, 'positionV');
     const x = +kid(ph, 'posOffset').textContent * PX_EMU, y = +kid(pv, 'posOffset').textContent * PX_EMU;
     el.style.position = 'absolute'; el.style.left = x + 'px'; el.style.top = y + 'px';

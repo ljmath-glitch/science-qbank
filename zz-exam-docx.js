@@ -614,20 +614,33 @@ ${st('ZXQ', '茲茲題目', 'ZXQ', `<w:numPr><w:numId w:val="2"/></w:numPr><w:ta
 <w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:zoom w:percent="100"/><w:defaultTabStop w:val="480"/><w:characterSpacingControl w:val="compressPunctuation"/><w:compat><w:doNotExpandShiftReturn/><w:useFELayout/><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat><w:themeFontLang w:val="en-US" w:eastAsia="zh-TW"/></w:settings>`;
   const xlPara = (content, o) => {
     o = o || {};
-    return `<w:p><w:pPr>${o.num ? `<w:numPr><w:ilvl w:val="0"/><w:numId w:val="${o.num}"/></w:numPr>` : ''}${o.kn ? '<w:keepNext/>' : ''}${o.bdr ? `<w:pBdr>${o.bdr}</w:pBdr>` : ''}<w:tabs>${(o.tabs || XL_TABS).map((t) => `<w:tab w:val="left" w:pos="${t}"/>`).join('')}</w:tabs><w:autoSpaceDE w:val="0"/><w:autoSpaceDN w:val="0"/>${o.ind ? `<w:ind w:left="${o.ind.l}"${o.ind.h ? ` w:hanging="${o.ind.h}"` : ''}/>` : ''}<w:jc w:val="${o.jc || 'both'}"/>${o.ta ? `<w:textAlignment w:val="${o.ta}"/>` : ''}</w:pPr>${Array.isArray(content) ? content.join('') : content || ''}</w:p>`;
+    return `<w:p><w:pPr>${o.num ? `<w:numPr><w:ilvl w:val="0"/><w:numId w:val="${o.num}"/></w:numPr>` : ''}${o.kn ? '<w:keepNext/>' : ''}${o.bdr ? `<w:pBdr>${o.bdr}</w:pBdr>` : ''}<w:tabs>${(o.tabs || XL_TABS).map((t) => `<w:tab w:val="left" w:pos="${t}"/>`).join('')}</w:tabs><w:autoSpaceDE w:val="0"/><w:autoSpaceDN w:val="0"/><w:spacing w:before="${o.sb == null ? 40 : o.sb}" w:after="${o.sa == null ? 60 : o.sa}" w:line="240" w:lineRule="auto"/>${o.ind ? `<w:ind w:left="${o.ind.l}"${o.ind.h ? ` w:hanging="${o.ind.h}"` : ''}/>` : ''}<w:jc w:val="${o.jc || 'both'}"/>${o.ta ? `<w:textAlignment w:val="${o.ta}"/>` : ''}</w:pPr>${Array.isArray(content) ? content.join('') : content || ''}</w:p>`;
   };
   function xlHeader(spec) {
     const m = spec.meta || {};
     const head = m.xuliHead || `${spec.title || '自然'}${m.label ? '【' + m.label + '】' : ''}`;
-    const rp = '<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="華康細圓體" w:cs="Times New Roman"/><w:b/><w:sz w:val="40"/><w:szCs w:val="40"/></w:rPr>';
+    const rp = '<w:rPr><w:rFonts w:ascii="Broadway" w:hAnsi="Broadway" w:eastAsia="華康細圓體" w:cs="Times New Roman"/><w:sz w:val="40"/><w:szCs w:val="40"/><w:lang w:eastAsia="zh-TW"/></w:rPr>';
     const run = (t) => (t === '\t' ? `<w:r>${rp}<w:tab/></w:r>` : `<w:r>${rp}<w:t xml:space="preserve">${xesc(t)}</w:t></w:r>`);
     const bdr = '<w:top w:val="thinThickMediumGap" w:sz="24" w:space="1" w:color="auto"/><w:left w:val="thinThickMediumGap" w:sz="24" w:space="4" w:color="auto"/><w:bottom w:val="thickThinMediumGap" w:sz="24" w:space="1" w:color="auto"/><w:right w:val="thickThinMediumGap" w:sz="24" w:space="4" w:color="auto"/>';
     return `<w:p><w:pPr><w:pBdr>${bdr}</w:pBdr><w:tabs><w:tab w:val="left" w:pos="5600"/><w:tab w:val="left" w:pos="7938"/></w:tabs><w:spacing w:before="0" w:after="120" w:line="240" w:lineRule="auto"/><w:jc w:val="left"/><w:textAlignment w:val="center"/></w:pPr>${run(xlText(head))}${run('姓名：')}${run('\t')}${run('成績：')}</w:p>`;
   }
-  function xlPassage(ps, ctx) {
-    let x = xlPara(xlRun('◎閱讀下文，回答第' + xlText(ps.range || '') + '題：', { b: true }), { jc: 'left', kn: true, ind: { l: 0 } });
-    if (ps.text) x += xlPara(xlRun(xlText(ps.text)), { ind: { l: 0 } });
-    (ps.imgs || []).forEach((img) => { x += xlPara(picRun(img, ctx), { jc: 'left', ind: { l: XL.left } }); });
+  // 圖片：照許力實際檔案，靠右浮動（文繞圖）；垂直位置依題幹行數估在選項旁邊。spec.xuliImg==='below' 則改放題目下方。
+  function xlFloatPic(img, ctx, vOffEmu) {
+    const rid = ctx.addMedia(img), id = ID++;
+    const maxW = 6.5 * 360000, k = Math.min(1, maxW / img.cx), cx = Math.round(img.cx * k), cy = Math.round(img.cy * k);
+    const hOff = Math.max(0, Math.round((ctx.pg.w - ctx.pg.margin.left - ctx.pg.margin.right) * 360000 - cx));
+    return `<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="114300" distR="0" simplePos="0" relativeHeight="${251658240 + id}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="0"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:posOffset>${hOff}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>${Math.round(vOffEmu)}</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapSquare wrapText="left"/><wp:docPr id="${id}" name="圖片 ${id}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="img${id}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>`;
+  }
+  // 只有「單張、不太寬」的圖適合靠右浮動；多張或橫條形的圖放題目下方，避免把文字擠成一窄欄
+  const xlCanFloat = (imgs) => !!imgs && imgs.length === 1 && imgs[0].cx / imgs[0].cy <= 2.2;
+  const xlStemLines = (stem) => Math.max(1, Math.ceil(visLen(String(stem || '')) / 9300));
+  function xlPassage(ps, ctx, below) {
+    const imgs = ps.imgs || [];
+    below = below || !xlCanFloat(imgs);
+    let runs = xlRun('【題組】', { b: true }) + xlRun(xlText(ps.text || ''));
+    if (!below) imgs.forEach((img) => { runs = xlFloatPic(img, ctx, 0) + runs; });
+    let x = xlPara(runs, { jc: 'both', ind: { l: 0 }, sb: 40, sa: 40 });
+    if (below) imgs.forEach((img) => { x += xlPara(picRun(img, ctx), { jc: 'left', ind: { l: XL.left } }); });
     return x;
   }
   function buildXuliParts(spec) {
@@ -638,21 +651,25 @@ ${st('ZXQ', '茲茲題目', 'ZXQ', `<w:numPr><w:numId w:val="2"/></w:numPr><w:ta
       addMedia(img) { const n = media.length + 1; media.push({ name: `image${n}.${img.ext === 'jpeg' ? 'jpeg' : 'png'}`, bytes: img.bytes }); return 'rIdImg' + n; } };
     let body = xlHeader(spec);
     let expect = 1, curNum = 1;
+    const below = spec.xuliImg === 'below';
     for (const sec of spec.sections || []) {
-      body += xlPara(xlRun(xlText(sec.title) + (sec.score ? '（' + xlText(sec.score) + '）' : ''), { b: true }), { jc: 'left', kn: true, ind: { l: 0 } });
+      if (spec.xuliHeadings) body += xlPara(xlRun(xlText(sec.title) + (sec.score ? '（' + xlText(sec.score) + '）' : ''), { b: true }), { jc: 'left', kn: true, ind: { l: 0 } });
       for (const it of sec.items) {
-        if (it.passage) body += xlPassage(it.passage, ctx);
+        if (it.passage) body += xlPassage(it.passage, ctx, below);
+        const lines = xlStemLines(it.stem), vOff = (lines * 0.56 + 0.1) * 360000;
+        const flo = !below && xlCanFloat(it.imgs);
+        const floats = flo ? xlFloatPic(it.imgs[0], ctx, vOff) : '';
         if (it.kind === 'open') {
           const stem = String(it.stem).replace(/[＿_]{2,}/g, '【　　　　】');
-          body += xlPara([xlRun(it.no + '.'), R('\t', xlF()), xlRun(xlText(stem))], { ind: { l: XL.left, h: XL.left } });
+          body += xlPara(floats + [xlRun(it.no + '.'), R('\t', xlF()), xlRun(xlText(stem))].join(''), { ind: { l: XL.left, h: XL.left } });
         } else {
           if (it.no !== expect) { curNum = XL_NUMNEXT++; XL_NUMS.push({ id: curNum, start: it.no }); expect = it.no; }
-          let runs = xlBracket(it.ans) + xlRun(xlText(it.stem));
+          let runs = floats + xlBracket(it.ans) + xlRun(xlText(it.stem));
           (it.options || []).forEach((o) => { runs += '<w:r><w:br/></w:r>' + xlRun(xlText(o)); });
           body += xlPara(runs, { num: curNum, ind: { l: XL.left, h: XL.hang } });
           expect = it.no + 1;
         }
-        (it.imgs || []).forEach((img) => { body += xlPara(picRun(img, ctx), { jc: 'left', ind: { l: XL.left } }); });
+        if (!flo) (it.imgs || []).forEach((img) => { body += xlPara(picRun(img, ctx), { jc: 'left', ind: { l: XL.left } }); });
       }
     }
     body += `<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="${XL.margin}" w:right="${XL.margin}" w:bottom="${XL.margin}" w:left="${XL.margin}" w:header="720" w:footer="720" w:gutter="0"/><w:docGrid w:linePitch="272"/></w:sectPr>`;
