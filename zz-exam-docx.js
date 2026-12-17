@@ -666,7 +666,7 @@ ${st('ZXQ', '茲茲題目', 'ZXQ', `<w:numPr><w:numId w:val="2"/></w:numPr><w:ta
 <w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:zoom w:percent="100"/><w:defaultTabStop w:val="480"/><w:characterSpacingControl w:val="compressPunctuation"/><w:compat><w:doNotExpandShiftReturn/><w:useFELayout/><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat><w:themeFontLang w:val="en-US" w:eastAsia="zh-TW"/></w:settings>`;
   const xlPara = (content, o) => {
     o = o || {};
-    return `<w:p><w:pPr>${o.kn ? '<w:keepNext/>' : ''}${o.kl ? '<w:keepLines/>' : ''}${o.pb ? '<w:pageBreakBefore/>' : ''}${o.num ? `<w:numPr><w:ilvl w:val="0"/><w:numId w:val="${o.num}"/></w:numPr>` : ''}${o.bdr ? `<w:pBdr>${o.bdr}</w:pBdr>` : ''}<w:tabs>${(o.tabs || XL_TABS).map((t) => `<w:tab w:val="left" w:pos="${t}"/>`).join('')}</w:tabs><w:autoSpaceDE w:val="0"/><w:autoSpaceDN w:val="0"/><w:spacing w:before="${o.sb == null ? 40 : o.sb}" w:after="${o.sa == null ? 60 : o.sa}" w:line="240" w:lineRule="auto"/>${o.ind ? `<w:ind w:left="${o.ind.l}"${o.ind.h ? ` w:hanging="${o.ind.h}"` : ''}/>` : ''}<w:jc w:val="${o.jc || 'both'}"/>${o.ta ? `<w:textAlignment w:val="${o.ta}"/>` : ''}</w:pPr>${Array.isArray(content) ? content.join('') : content || ''}</w:p>`;
+    return `<w:p><w:pPr>${o.kn ? '<w:keepNext/>' : ''}${o.kl ? '<w:keepLines/>' : ''}${o.pb ? '<w:pageBreakBefore/>' : ''}${o.num ? `<w:numPr><w:ilvl w:val="0"/><w:numId w:val="${o.num}"/></w:numPr>` : ''}${o.bdr ? `<w:pBdr>${o.bdr}</w:pBdr>` : ''}<w:tabs>${(o.tabs || XL_TABS).map((t) => `<w:tab w:val="left" w:pos="${t}"/>`).join('')}</w:tabs><w:autoSpaceDE w:val="0"/><w:autoSpaceDN w:val="0"/><w:spacing w:before="${o.sb == null ? 40 : o.sb}" w:after="${o.sa == null ? 60 : o.sa}" w:line="${o.ls || 240}" w:lineRule="auto"/>${o.ind ? `<w:ind w:left="${o.ind.l}"${o.ind.hc ? ` w:hangingChars="${o.ind.hc}"` : ''}${o.ind.h ? ` w:hanging="${o.ind.h}"` : ''}/>` : ''}<w:jc w:val="${o.jc || 'both'}"/>${o.ta ? `<w:textAlignment w:val="${o.ta}"/>` : ''}</w:pPr>${Array.isArray(content) ? content.join('') : content || ''}</w:p>`;
   };
   function xlHeader(spec) {
     const m = spec.meta || {};
@@ -707,9 +707,10 @@ ${st('ZXQ', '茲茲題目', 'ZXQ', `<w:numPr><w:numId w:val="2"/></w:numPr><w:ta
   function xlPassage(ps, ctx, below) {
     const imgs = ps.imgs || [];
     below = below || !xlCanFloat(imgs);
-    let runs = xlRun('【題組】', { b: true }) + bmWrap(ps.gid, xlRun(xlText(ps.text || '')), 'zzg_0_');   // 書籤：預覽點擊就地編輯題組文章用
+    let runs = xlRun('【題組】') + bmWrap(ps.gid, xlRun(xlText(ps.text || '')), 'zzg_0_');   // 書籤：預覽點擊就地編輯題組文章用
     if (!below) imgs.forEach((img) => { runs = xlFloatPic(img, ctx, 0) + runs; });
-    let x = xlPara(runs, { jc: 'both', ind: { l: 0 }, sb: 40, sa: 40 });
+    // 對齊許力模板：段前後 2 pt、行距 1.15、首行不縮、其餘行縮排 4.13 字元（對齊【題組】後的文字）
+    let x = xlPara(runs, { jc: 'both', ind: { l: 991, h: 991, hc: 413 }, sb: 40, sa: 40, ls: 276 });
     if (below) imgs.forEach((img) => { x += xlPara(picRun(img, ctx), { jc: 'left', ind: { l: XL.left } }); });
     return x;
   }
