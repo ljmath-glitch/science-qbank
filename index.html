@@ -1053,6 +1053,7 @@
       </div></details>
       <details class="paper-section" open><summary>基本設定 <span class="paper-section-summary">卷別與標題</span></summary><div class="paper-section-body">
         <div class="field"><label>卷別</label><div class="paper-kind-row">
+          <label class="chk"><input type="radio" name="pPaperKind" value="xuli" onchange="pvSetPaperKind(this.value)"><span>許力專用<small>A4・華康細圓體・隱藏答案括號</small></span></label>
           <label class="chk"><input type="radio" name="pPaperKind" value="formal" onchange="pvSetPaperKind(this.value)" checked><span>茲茲正式版<small>A4・正式版卷頭</small></span></label>
           <label class="chk"><input type="radio" name="pPaperKind" value="pre" onchange="pvSetPaperKind(this.value)"><span>課前考<small>單欄・閃電卷頭</small></span></label>
           <label class="chk"><input type="radio" name="pPaperKind" value="abk" onchange="pvSetPaperKind(this.value)"><span>輔導課 ABK 卷<small>B4・雙欄・正式版卷頭</small></span></label>
@@ -2315,7 +2316,7 @@ function _paperMetaFromPicks(){
   if(!qids.length)return null;
   const name=(document.getElementById('pExamName')&&document.getElementById('pExamName').value||'').trim()
     ||(document.getElementById('pTitle')&&document.getElementById('pTitle').value||'').trim()||'未命名考卷';
-  const kind=(document.querySelector('input[name=pPaperKind]:checked')||{}).value||'pre';
+  const kind=paperPreviewKind();
   return {
     id:'ph'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),
     name, field:_modeOf(items.map(it=>it.field)),
@@ -4543,7 +4544,7 @@ function pvInlineImageChange(input){
 }
 function pvSetPaper(v){const p=document.getElementById('pPaperSize');if(p)p.value=v==='B4'?'B4':'A4';try{_pvRebuild();}catch(e){}}
 function _pvSyncPaperSel(){const p=document.getElementById('pPaperSize'),q=document.getElementById('pvPaperSel');if(p&&q&&q.value!==p.value)q.value=p.value;}
-function _pvRebuild(){try{_pvSyncPaperSel();}catch(e){}const selectedKind=paperPreviewKind(),selectedStyle=paperZZStyle();_pvKeepScroll(()=>_pvRenderPaged());const a=document.getElementById('pvAnsToggle'),s=document.getElementById('pvSolToggle'),one=document.getElementById('pvLayoutSingle'),two=document.getElementById('pvLayoutDouble'),kind=document.getElementById('pvPaperKind'),style=document.getElementById('pvZZStyle'),twoOn=!!(document.getElementById('pTwoCol')||{}).checked;if(a)a.classList.toggle('toggle-on',PV_SHOW_ANS);if(s)s.classList.toggle('toggle-on',PV_SHOW_SOL);if(one)one.classList.toggle('toggle-on',!twoOn);if(two)two.classList.toggle('toggle-on',twoOn);if(kind)kind.value=selectedStyle==='xuli'?'xuli':selectedKind;if(style)style.value=selectedStyle;const xb=document.getElementById('pvXuliTitleBox');if(xb)xb.style.display=selectedStyle==='xuli'?'inline-flex':'none';}
+function _pvRebuild(){try{_pvSyncPaperSel();}catch(e){}try{_syncKindRadios(paperZZStyle());}catch(e){}const selectedKind=paperPreviewKind(),selectedStyle=paperZZStyle();_pvKeepScroll(()=>_pvRenderPaged());const a=document.getElementById('pvAnsToggle'),s=document.getElementById('pvSolToggle'),one=document.getElementById('pvLayoutSingle'),two=document.getElementById('pvLayoutDouble'),kind=document.getElementById('pvPaperKind'),style=document.getElementById('pvZZStyle'),twoOn=!!(document.getElementById('pTwoCol')||{}).checked;if(a)a.classList.toggle('toggle-on',PV_SHOW_ANS);if(s)s.classList.toggle('toggle-on',PV_SHOW_SOL);if(one)one.classList.toggle('toggle-on',!twoOn);if(two)two.classList.toggle('toggle-on',twoOn);if(kind)kind.value=selectedStyle==='xuli'?'xuli':selectedKind;if(style)style.value=selectedStyle;const xb=document.getElementById('pvXuliTitleBox');if(xb)xb.style.display=selectedStyle==='xuli'?'inline-flex':'none';}
 let _xuliTT=0;function _xuliTitleInput(){clearTimeout(_xuliTT);_xuliTT=setTimeout(()=>{try{_pvRebuild();}catch(e){}},450);}
 function pvSetColumns(twoCol){_pvPushHist();paperSetLayout(!!twoCol);_pvRebuild();_rebuildLastPaperHTML();}
 async function _pvCommitActive(){if(_pvActiveEdit&&_pvActiveEdit.dataset.editing)await _pvTextBlur(_pvActiveEdit);}
@@ -6825,7 +6826,15 @@ function paperZZStyle(){
   const style=(document.getElementById('pZZStyle')||{}).value||'formal';
   return ['formal','redgold','subject','simple','exam','xuli'].includes(style)?style:'formal';
 }
+var _lastKindRadio='formal';
+function _syncKindRadios(style){
+  const rs=[...document.querySelectorAll('input[name=pPaperKind]')];if(!rs.length)return;
+  const cur=rs.find(r=>r.checked);
+  if(style==='xuli'){if(cur&&cur.value!=='xuli')_lastKindRadio=cur.value;rs.forEach(r=>{r.checked=r.value==='xuli';});}
+  else if(cur&&cur.value==='xuli'){rs.forEach(r=>{r.checked=r.value===_lastKindRadio;});}
+}
 function paperSetZZStyle(style){
+  _syncKindRadios(style);
   if(style!=='xuli')_lastNonXuliStyle=style;
   const main=document.getElementById('pZZStyle'),preview=document.getElementById('pvZZStyle');
   if(main&&main.value!==style)main.value=style;
@@ -6893,6 +6902,7 @@ function pvSetZZStyle(v){paperSetZZStyle(v);}
 var _lastNonXuliStyle='formal';
 function pvSetPaperKind(kind){
   if(kind==='xuli'){paperSetZZStyle('xuli');return;}
+  _lastKindRadio=kind;
   if(paperZZStyle()==='xuli'){paperSetZZStyle(_lastNonXuliStyle||'formal');}
   document.querySelectorAll('input[name=pPaperKind]').forEach(input=>{input.checked=input.value===kind;});
   kind=paperPreviewKind();
@@ -12191,7 +12201,7 @@ async function downloadWordFromDlg(){
   const showSourceFull=document.getElementById('pShowSourceFull').checked;
   const title=document.getElementById('pTitle').value||'自然科測驗卷';
   const hdr=readHdrFields();
-  const paperKind=(document.querySelector('input[name=pPaperKind]:checked')||{}).value||'pre';
+  const paperKind=paperPreviewKind();   // 許力專用是「風格」，底層卷別一律用 formal 版型
   if(typeof paperDlg!=='undefined')paperDlg.close();
   if(['formal','abk','pre','golden','mock'].includes(paperKind)){
     // 課前考／ABK／黃金模擬／模考題本：照「茲茲講義素材」考卷範本直接產生（zz-exam-docx.js）。
