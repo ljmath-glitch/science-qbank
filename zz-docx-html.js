@@ -59,6 +59,7 @@
     const hk = /華康|DFP/.test(east || '') || /華康|DFP/.test(ascii || '');
     const list = [];
     if (ascii && !/華康|DFP/.test(ascii)) list.push(q(ascii));
+    if (ascii === 'Broadway') list.push("'Rockwell Extra Bold'", "'Arial Black'");   // 沒有 Broadway 的電腦（Safari）預覽時，用相近的粗黑字型代替
     if (east && east !== ascii) list.push(q(east));
     if (hk) list.unshift("'HuaKangTNR'");
     return (list.length ? list.join(',') + ',' : '') + FALLBACK;
