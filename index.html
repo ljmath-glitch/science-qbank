@@ -3956,12 +3956,14 @@ function bellPaperFilter(exam){_pinId=null;_pinGroupId=null;_pinExam=[exam==='�
 function uniq(field){return [...new Set(DB.map(x=>x[field]).filter(Boolean))].sort()}
 /* ===== 學校／學年篩選：上下聯動＋學校依區域分組 ===== */
 let _skipF='';
+const SCHOOL_RANKED=new Set(['台北','新北']);
 const SCHOOL_REGION_ORDER=['士林區','內湖區','台北','新北','桃園','高雄','台南','彰化','出版社／大考','其他'];
 const SCHOOL_REGION={
   '士林區':['士林國中','天母國中','百齡國中','蘭雅國中','陽明國中','華興國中','衛理國中','明德國中','幼華國中','石牌國中'],
   '內湖區':['內湖國中','明湖國中','麗山國中','東湖國中','東山國中','達人國中'],
-  '台北':['三民國中','中山國中','中正國中','仁愛國中','介壽國中','北安國中','古亭國中','同德國中','大安國中','大直國中','弘道國中','新興國中','金華國中','民權國中','誠正國中'],
-  '新北':['丹鳳國中','崇林國中','板橋國中','永和國中','江翠國中','福和國中','碧華國中'],
+  // 台北、新北：陣列順序＝顯示順序，依 113 年基北區會考放榜（錄取建中／北一女／附中比例，來源 shirley.tw）高到低；查無資料者排最後
+  '台北':['中正國中','金華國中','介壽國中','仁愛國中','大直國中','三民國中','弘道國中','中山國中','大安國中','民權國中','古亭國中','北安國中','誠正國中','同德國中','新興國中'],
+  '新北':['永和國中','福和國中','江翠國中','崇林國中','板橋國中','丹鳳國中','碧華國中'],
   '桃園':['內壢國中','桃園國中','平南國中','文昌國中','慈文國中'],
   '高雄':['五福國中','大樹國中','大灣國中','明華國中','林園國中','陽明國中(高)'],
   '台南':['崇明國中','復興國中','民德國中'],
@@ -3986,7 +3988,7 @@ function refreshLinkedFilters(){
     const groups={};schools.forEach(n=>{(groups[schoolRegion(n)]=groups[schoolRegion(n)]||[]).push(n);});
     let h='<option value="">全部</option>';
     SCHOOL_REGION_ORDER.forEach(r=>{const arr=groups[r];if(!arr||!arr.length)return;
-      h+=`<optgroup label="${r}">`+arr.sort((x,y)=>x.localeCompare(y,'zh-Hant')).map(n=>`<option>${esc(n)}</option>`).join('')+'</optgroup>';});
+      h+=`<optgroup label="${r}">`+arr.sort(SCHOOL_RANKED.has(r)?((x,y)=>SCHOOL_REGION[r].indexOf(x)-SCHOOL_REGION[r].indexOf(y)):((x,y)=>x.localeCompare(y,'zh-Hant'))).map(n=>`<option>${esc(n)}</option>`).join('')+'</optgroup>';});
     fSchool.innerHTML=h;
     if(cur&&schools.has(cur))fSchool.value=cur;else fSchool.value='';
     _schoolSig=[...schools].sort().join('|')+'#'+fSchool.value;
