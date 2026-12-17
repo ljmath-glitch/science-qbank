@@ -6030,7 +6030,7 @@ function _wzFullHtml(it){
   return ph+`<div>${qh}</div>${imgs}${ans}${sol}`;
 }
 function _wzQaPassOnly(){const el=document.getElementById('wzfQaPass');return !!(el&&el.checked);}
-function _wzQaPasses(it){return qaGateFor(it).severity==='pass';}
+function _wzQaPasses(it){return !it.flag&&qaGateFor(it).severity==='pass';}
 // 自動選題的題組會整組帶入，故不能只因其中一小題通過就帶進其餘有問題的小題。
 function _wzAutoQaEligible(it){return !_wzQaPassOnly()||_wzQaPasses(it);}
 function _wzAutoQaEligibleGroup(members){return !_wzQaPassOnly()||members.filter(it=>it.type!=='passage').every(_wzQaPasses);}
@@ -6400,13 +6400,58 @@ async function _fetchWatermarkLogoBytes(){
 }
 // 匯出流程：按「匯出考卷」→ 先算好表頭預設值 → 直接開預覽編輯頁；
 // 預覽頁按「下一步：匯出設定」才開設定視窗（openPaperSettings），再選輸出檔案格式。
+/* ===== 輸出前把關：選到「待確認／缺答案／缺圖／選項不全」的題目時，先擋下來讓使用者決定 =====
+   組卷精靈的「只選沒問題的題」只管清單；從題庫管理手動勾選、全選、還原上次選題、載入歷史考卷都會繞過它，
+   所以在真正開預覽／匯出設定前再檢查一次。 */
+let _paperGateAckSig='';
+function _unsafeWhy(it){
+  if(!it||it.type==='passage')return '';
+  if(it.flag){const q=qaGateFor(it);return q.flags.length?q.flags[0][2]:'標為待確認';}
+  const q=qaGateFor(it);return q.severity==='pass'?'':(q.flags[0]?q.flags[0][2]:'需人工確認');
+}
+function _paperUnsafeItems(){
+  const out=[];pickedItems().forEach(it=>{const w=_unsafeWhy(it);if(w)out.push({it,why:w});});return out;
+}
+function _paperGate(go){
+  const bad=_paperUnsafeItems(),sig=[...PICKS].sort().join(',');
+  if(!bad.length||_paperGateAckSig===sig){go();return;}
+  let dlg=document.getElementById('paperGateDlg');
+  if(!dlg){dlg=document.createElement('dialog');dlg.id='paperGateDlg';dlg.style.cssText='max-width:560px;width:calc(100vw - 32px);border:1px solid #e2d9cc;border-radius:14px;padding:0;box-shadow:0 18px 60px rgba(0,0,0,.28)';document.body.appendChild(dlg);}
+  const byExam={};bad.forEach(b=>{const k=(b.it.exam||'（未命名考卷）');(byExam[k]=byExam[k]||[]).push(b);});
+  const rows=Object.entries(byExam).sort((a,b)=>b[1].length-a[1].length).slice(0,8).map(([ex,arr])=>`<li style="margin:4px 0"><b>${esc(ex)}</b>：${arr.length} 題<div style="color:#9a8f83;font-size:12px">題號 ${arr.slice(0,10).map(b=>esc(String(b.it.no||'?'))).join('、')}${arr.length>10?' …':''}｜${esc(arr[0].why)}</div></li>`).join('');
+  const more=Object.keys(byExam).length>8?`<li style="color:#9a8f83">…還有 ${Object.keys(byExam).length-8} 份考卷</li>`:'';
+  dlg.innerHTML=`<div style="padding:18px 20px 8px"><div style="font-size:17px;font-weight:800;color:#850103">⚠ 選到 ${bad.length} 題還沒確認的題目</div>
+    <div style="margin-top:8px;font-size:13.5px;line-height:1.7;color:#514c46">這些題目被標為「待確認」，或缺答案、缺圖、選項不全，直接輸出的 Word 很可能有錯。</div>
+    <ul style="margin:10px 0 0;padding-left:20px;font-size:13.5px;max-height:34vh;overflow:auto">${rows}${more}</ul></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:14px 20px 18px">
+      <button type="button" class="btn" id="pgCancel">取消，回去檢查</button>
+      <button type="button" class="btn" id="pgKeep">仍要輸出</button>
+      <button type="button" class="btn primary" id="pgDrop">移除這 ${bad.length} 題後繼續</button></div>`;
+  const done=()=>{try{dlg.close();}catch(_){}};
+  dlg.querySelector('#pgCancel').onclick=done;
+  dlg.querySelector('#pgKeep').onclick=()=>{_paperGateAckSig=[...PICKS].sort().join(',');done();go();};
+  dlg.querySelector('#pgDrop').onclick=()=>{
+    // 題組整組一起移除，避免只剩半組或孤立的題組文章
+    bad.forEach(b=>{const g=b.it.groupId;(g?DB.filter(x=>x.groupId===g):[b.it]).forEach(x=>PICKS.delete(x.id));});
+    // 只剩題組文章、沒有小題時一併清掉
+    const left=new Set(pickedItems().filter(x=>x.type!=='passage'&&x.groupId).map(x=>x.groupId));
+    pickedItems().filter(x=>x.type==='passage'&&!left.has(x.groupId)).forEach(x=>PICKS.delete(x.id));
+    if(typeof _picksFlush==='function')_picksFlush();
+    try{render({keep:true});}catch(_){}
+    if(typeof wzUpdateFoot==='function'){try{wzUpdateFoot();}catch(_){}}
+    done();
+    if(!PICKS.size){alert('移除後已沒有題目，請重新選題。');return;}
+    _paperGateAckSig=[...PICKS].sort().join(',');go();
+  };
+  dlg.showModal();
+}
 function openPaperDlg(){
   if(!PICKS.size){alert('尚未選題');return}
-  _computePaperDefaults();
-  showPaperPreview();
+  _paperGate(()=>{_computePaperDefaults();showPaperPreview();});
 }
 function openPaperSettings(){
   if(!PICKS.size){alert('尚未選題');return}
+  if(_paperGateAckSig!==[...PICKS].sort().join(',')&&_paperUnsafeItems().length){_paperGate(openPaperSettings);return;}
   if(typeof syncPaperMetadataControls==='function')syncPaperMetadataControls();
   paperDlg.showModal();
   if(!paperDlg.dataset.previewBound){
