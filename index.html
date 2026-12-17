@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+<script>window.__jsErrs=[];window.addEventListener('error',function(e){try{window.__jsErrs.push(String(e.filename||'').split('/').pop().split('?')[0]+(e.lineno?':'+e.lineno:'')+' '+(e.message||'載入失敗'));}catch(x){}},true);</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#850103">
@@ -371,6 +372,9 @@
   @media print{.pv-char-panel{display:none!important}}
   .pv-fmt-bar select{width:auto!important;min-width:58px;height:31px;border:1px solid var(--line);border-radius:8px;font-family:var(--ui-font);font-size:12.5px;padding:0 8px;cursor:pointer;flex:0 0 auto;background:#fff;color:var(--ink)}
   .pv-fmt-bar select:focus{outline:none;border-color:var(--red)}
+  .pv-fmt-bar input.pv-xuli-in{height:31px;border:1px solid var(--line);border-radius:8px;font-family:var(--ui-font);font-size:12.5px;padding:0 8px;background:#fff;color:var(--ink);box-sizing:border-box;flex:0 0 auto}
+  .pv-fmt-bar input.pv-xuli-in:focus{outline:none;border-color:var(--red)}
+  .pv-fmt-bar .pv-xuli-br{font-family:var(--ui-font);font-size:13px;color:var(--ink);opacity:.7}
   .pv-fmt-bar .hint{margin-left:auto;font-size:11.5px;color:var(--muted)}.pv-fmt-bar .sep{width:1px;height:20px;background:var(--line);margin:0 4px}.pv-fmt-bar .pv-break{flex-basis:100%;height:0}.pv-fmt-bar .math-btn{width:auto;padding:0 10px;font-family:var(--ui-font);font-weight:700}.pv-fmt-bar .toggle-on{background:#fbece7!important;color:var(--red)!important;border-color:#eccfca!important}.pv-edit-label{font-size:11px;color:var(--muted);white-space:nowrap}.pv-sol-block,.pv-answer-block{margin:8px 0 0 1.5em;padding:9px 12px;border-left:3px solid #1f6f5c;background:#f1faf6;font-size:13px;line-height:1.75}.pv-answer-block{border-color:#c0392b;background:#fff6f4}.pv-sol-title,.pv-answer-title{font-weight:800;color:#1f6f5c;font-size:12px;margin-bottom:3px}.pv-answer-title{color:#c0392b}.pv-latex-help{display:none;background:#fffaf3;border-bottom:1px solid #e4d9ca;box-shadow:0 6px 14px -10px rgba(45,48,56,.25)}.pv-latex-help.show{display:block}.pv-latex-card{max-width:900px;margin:0 auto;padding:13px 18px 15px}.pv-latex-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}.pv-latex-head b{font-size:13px;font-weight:800;color:var(--ink)}.pv-latex-card p{margin:0 0 10px;color:var(--muted);font-size:12.5px;line-height:1.7}.pv-latex-card code{background:#fff;border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--red)}.pv-latex-grid{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;font-size:12.5px;align-items:center}.pv-latex-grid b{color:var(--ink);font-weight:700}.pv-latex-grid code{display:block;padding:5px 8px;background:#fff;border:1px solid var(--line);border-radius:6px;color:var(--red);white-space:nowrap;overflow:auto}.pv-latex-close{border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:var(--muted)}.pv-latex-close:hover{color:var(--red)}@media print{.pv-latex-help{display:none!important}}
   @media print{.pv-fmt-bar{display:none!important}}
   .pv-bar{position:sticky;top:0;z-index:30;display:flex;gap:9px;align-items:center;padding:10px 18px;background:#fffefb;border-bottom:1px solid #e4d9ca;box-shadow:0 2px 10px rgba(43,32,28,.08);flex-wrap:wrap}.pv-bar .btn{height:30px!important;padding:0 12px!important;font-size:12px!important;background:linear-gradient(180deg,#fff,#faf4ea)!important;border-color:#e4d8c6!important;color:var(--ink)!important;box-shadow:0 1px 2px rgba(43,32,28,.07),inset 0 1px 0 #fff!important}.pv-bar .btn:hover{background:linear-gradient(180deg,#fffdfb,#fbece7)!important;border-color:#c58f89!important;color:var(--red)!important;box-shadow:0 5px 14px -5px rgba(133,1,3,.38),inset 0 1px 0 #fff!important}
@@ -1040,7 +1044,7 @@
           <label class="chk"><input type="radio" name="pPaperKind" value="golden" onchange="pvSetPaperKind(this.value)"><span>段考黃金模擬考<small>單欄・學期考次卷頭</small></span></label>
           <label class="chk"><input type="radio" name="pPaperKind" value="mock" onchange="pvSetPaperKind(this.value)"><span>模考題本<small>封面＋單欄題本</small></span></label>
         </div></div>
-        <div class="field"><label for="pZZStyle">Word 考卷風格</label><select id="pZZStyle" onchange="paperSetZZStyle(this.value)"><option value="formal" selected>茲茲正式版（黑白灰・閃電卷頭）</option><option value="redgold">茲茲紅金（品牌紅・閃電卷頭）</option><option value="subject">科目彩色講義（依科目換色）</option><option value="simple">簡潔省墨（細線、不印色塊）</option><option value="exam">會考仿真（置中標題）</option></select></div><script>try{const v=localStorage.getItem('zzExamStyle');if(v)document.getElementById('pZZStyle').value=v;}catch(e){}</script>
+        <div class="field"><label for="pZZStyle">Word 考卷風格</label><select id="pZZStyle" onchange="paperSetZZStyle(this.value)"><option value="xuli">許力專用（A4・華康細圓體・隱藏答案括號）</option><option value="formal" selected>茲茲正式版（黑白灰・閃電卷頭）</option><option value="redgold">茲茲紅金（品牌紅・閃電卷頭）</option><option value="subject">科目彩色講義（依科目換色）</option><option value="simple">簡潔省墨（細線、不印色塊）</option><option value="exam">會考仿真（置中標題）</option></select></div><script>try{const v=localStorage.getItem('zzExamStyle');if(v)document.getElementById('pZZStyle').value=v;}catch(e){}</script>
         <div class="field"><label for="pPaperSize">Word 紙張</label><select id="pPaperSize" onchange="try{_pvRebuild()}catch(e){}"><option value="A4" selected>A4（內文 12 級字）</option><option value="B4">B4（內文 10 級字）</option></select></div>
         <div class="field"><label>考卷標題</label><input type="text" id="pTitle" value="自然科測驗卷"></div>
         <div id="paperGoldenFields" class="grid4" hidden>
@@ -1455,7 +1459,7 @@
     <span class="pv-tool-group pv-editonly"><select aria-label="字級" onmousedown="_pvToolbarHold()" onchange="_pvApplySizeAndCommit(this.value)"><option value="10" selected>10pt</option><option value="12">12pt</option><option value="14">14pt</option><option value="16">16pt</option><option value="18">18pt</option><option value="20">20pt</option></select><button type="button" style="font-weight:900" onmousedown="event.preventDefault()" onclick="_pvFmt('bold')" title="粗體">B</button><button type="button" style="font-style:italic" onmousedown="event.preventDefault()" onclick="_pvFmt('italic')" title="斜體">I</button><button type="button" style="text-decoration:underline" onmousedown="event.preventDefault()" onclick="_pvFmt('underline')" title="底線">U</button><button type="button" style="text-decoration:line-through" onmousedown="event.preventDefault()" onclick="_pvFmt('strikeThrough')" title="刪除線">S</button><label class="pv-colorbtn" title="文字顏色" onmousedown="event.preventDefault()"><span style="color:#c0392b;font-weight:900">A</span><input type="color" value="#850103" onchange="_pvApplyColor(this.value)"></label><button type="button" onmousedown="event.preventDefault()" onclick="_pvClearFmt()" title="清除格式">清除</button></span>
     <span class="pv-tool-group pv-editonly"><button type="button" class="math-btn" onmousedown="event.preventDefault()" onclick="togglePvCharPanel()" title="開啟公式與符號">公式／符號</button><button type="button" class="math-btn" onmousedown="event.preventDefault()" onclick="pvAddPreviewImage()" title="在目前題目加入圖片">圖片</button><button type="button" class="math-btn" id="pvMtFigBtn" onmousedown="event.preventDefault()" onclick="pvMtInsertFig()" title="用茲茲數學工具畫圖，加到目前點選的題目或題組文章（直接存回題庫原題）">插入繪圖</button><button type="button" class="math-btn" id="pvMtEditBtn" onmousedown="event.preventDefault()" onclick="pvMtEditFig()" title="回編目前點選的題目或題組文章裡的數學工具繪圖">編輯繪圖</button><button type="button" class="math-btn" id="pvMtEqBtn" onmousedown="event.preventDefault()" onclick="pvMtInsertEq()" title="用茲茲數學工具插入數學式；游標在既有的 $…$ 裡面可回編">插入數學式</button></span>
     <span class="pv-tool-group"><button type="button" class="math-btn" id="pvLayoutSingle" onmousedown="event.preventDefault()" onclick="pvSetColumns(false)">單欄</button><button type="button" class="math-btn" id="pvLayoutDouble" onmousedown="event.preventDefault()" onclick="pvSetColumns(true)">雙欄</button></span>
-    <span class="pv-tool-group"><select id="pvPaperSel" aria-label="紙張大小" title="紙張大小：A4 用 12 級字、B4 用 10 級字" onchange="pvSetPaper(this.value)"><option value="A4">A4・12級字</option><option value="B4">B4・10級字</option></select><select id="pvPaperKind" aria-label="卷別" onchange="pvSetPaperKind(this.value)"><option value="formal">茲茲正式版</option><option value="pre">課前考</option><option value="abk">輔導課 ABK 卷</option><option value="golden">段考黃金模擬考</option><option value="mock">模考題本</option></select><select id="pvZZStyle" aria-label="考卷風格" onchange="pvSetZZStyle(this.value)"><option value="formal">正式版・黑白灰</option><option value="redgold">紅金版</option><option value="subject">科目彩色</option><option value="simple">簡潔省墨</option><option value="exam">會考仿真</option></select></span>
+    <span class="pv-tool-group"><select id="pvPaperSel" aria-label="紙張大小" title="紙張大小：A4 用 12 級字、B4 用 10 級字" onchange="pvSetPaper(this.value)"><option value="A4">A4・12級字</option><option value="B4">B4・10級字</option></select><select id="pvPaperKind" aria-label="卷別" onchange="pvSetPaperKind(this.value)"><option value="xuli">許力專用</option><option value="formal">茲茲正式版</option><option value="pre">課前考</option><option value="abk">輔導課 ABK 卷</option><option value="golden">段考黃金模擬考</option><option value="mock">模考題本</option></select><select id="pvZZStyle" aria-label="考卷風格" onchange="pvSetZZStyle(this.value)"><option value="xuli">許力專用（A4・華康細圓體・隱藏答案括號）</option><option value="formal">正式版・黑白灰</option><option value="redgold">紅金版</option><option value="subject">科目彩色</option><option value="simple">簡潔省墨</option><option value="exam">會考仿真</option></select><span id="pvXuliTitleBox" class="pv-tool-group" style="display:none;gap:5px;white-space:nowrap" title="許力專用卷頭：年級科目【學年度學校 段考／範圍】姓名：成績："><input class="pv-xuli-in" style="width:104px" id="pXuliA" type="text" list="pXuliAList" value="國中自然" placeholder="年級科目" title="年級科目：可下拉選擇，也可自行輸入" oninput="_xuliTitleInput()" onfocus="this.select()"><datalist id="pXuliAList"><option value="國中自然"><option value="國八理化"><option value="國九理化"><option value="國九地科"><option value="國七生物"></datalist><span class="pv-xuli-br">【</span><input class="pv-xuli-in" style="width:200px" id="pXuliB" type="text" placeholder="預設：考卷名稱（學年度學校 段考／範圍）" title="預設帶入考卷名稱，可自行修改" oninput="this.dataset.edited=1;_xuliTitleInput()"><span class="pv-xuli-br">】</span></span></span>
     <span class="pv-tool-group pv-editonly"><button type="button" class="math-btn" id="pvAnsToggle" onmousedown="event.preventDefault()" onclick="togglePvAnswers()">答案</button><button type="button" class="math-btn" id="pvSolToggle" onmousedown="event.preventDefault()" onclick="togglePvSolutions()">詳解</button></span>
     <span class="pv-edit-label" id="pvEditLabel"></span>
   </div>
@@ -4524,7 +4528,8 @@ function pvInlineImageChange(input){
 }
 function pvSetPaper(v){const p=document.getElementById('pPaperSize');if(p)p.value=v==='B4'?'B4':'A4';try{_pvRebuild();}catch(e){}}
 function _pvSyncPaperSel(){const p=document.getElementById('pPaperSize'),q=document.getElementById('pvPaperSel');if(p&&q&&q.value!==p.value)q.value=p.value;}
-function _pvRebuild(){try{_pvSyncPaperSel();}catch(e){}const selectedKind=paperPreviewKind(),selectedStyle=paperZZStyle();_pvKeepScroll(()=>_pvRenderPaged());const a=document.getElementById('pvAnsToggle'),s=document.getElementById('pvSolToggle'),one=document.getElementById('pvLayoutSingle'),two=document.getElementById('pvLayoutDouble'),kind=document.getElementById('pvPaperKind'),style=document.getElementById('pvZZStyle'),twoOn=!!(document.getElementById('pTwoCol')||{}).checked;if(a)a.classList.toggle('toggle-on',PV_SHOW_ANS);if(s)s.classList.toggle('toggle-on',PV_SHOW_SOL);if(one)one.classList.toggle('toggle-on',!twoOn);if(two)two.classList.toggle('toggle-on',twoOn);if(kind)kind.value=selectedKind;if(style)style.value=selectedStyle;}
+function _pvRebuild(){try{_pvSyncPaperSel();}catch(e){}const selectedKind=paperPreviewKind(),selectedStyle=paperZZStyle();_pvKeepScroll(()=>_pvRenderPaged());const a=document.getElementById('pvAnsToggle'),s=document.getElementById('pvSolToggle'),one=document.getElementById('pvLayoutSingle'),two=document.getElementById('pvLayoutDouble'),kind=document.getElementById('pvPaperKind'),style=document.getElementById('pvZZStyle'),twoOn=!!(document.getElementById('pTwoCol')||{}).checked;if(a)a.classList.toggle('toggle-on',PV_SHOW_ANS);if(s)s.classList.toggle('toggle-on',PV_SHOW_SOL);if(one)one.classList.toggle('toggle-on',!twoOn);if(two)two.classList.toggle('toggle-on',twoOn);if(kind)kind.value=selectedStyle==='xuli'?'xuli':selectedKind;if(style)style.value=selectedStyle;const xb=document.getElementById('pvXuliTitleBox');if(xb)xb.style.display=selectedStyle==='xuli'?'inline-flex':'none';}
+let _xuliTT=0;function _xuliTitleInput(){clearTimeout(_xuliTT);_xuliTT=setTimeout(()=>{try{_pvRebuild();}catch(e){}},450);}
 function pvSetColumns(twoCol){_pvPushHist();paperSetLayout(!!twoCol);_pvRebuild();_rebuildLastPaperHTML();}
 async function _pvCommitActive(){if(_pvActiveEdit&&_pvActiveEdit.dataset.editing)await _pvTextBlur(_pvActiveEdit);}
 async function togglePvAnswers(){await _pvCommitActive();PV_SHOW_ANS=!PV_SHOW_ANS;_pvRebuild();}
@@ -6774,9 +6779,10 @@ function paperPreviewKind(){
 }
 function paperZZStyle(){
   const style=(document.getElementById('pZZStyle')||{}).value||'formal';
-  return ['formal','redgold','subject','simple','exam'].includes(style)?style:'formal';
+  return ['formal','redgold','subject','simple','exam','xuli'].includes(style)?style:'formal';
 }
 function paperSetZZStyle(style){
+  if(style!=='xuli')_lastNonXuliStyle=style;
   const main=document.getElementById('pZZStyle'),preview=document.getElementById('pvZZStyle');
   if(main&&main.value!==style)main.value=style;
   if(preview&&preview.value!==style)preview.value=style;
@@ -6839,7 +6845,11 @@ function buildAbkPreviewHeader(forPreview){
       +`<div class="abk-hd-score"><div class="abk-hd-scorebox"><span>得分</span><div class="abk-hd-box"></div></div>${showName?'<div class="abk-hd-name">姓名｜</div>':''}</div>`
     +`</div></div>`;
 }
+function pvSetZZStyle(v){paperSetZZStyle(v);}
+var _lastNonXuliStyle='formal';
 function pvSetPaperKind(kind){
+  if(kind==='xuli'){paperSetZZStyle('xuli');return;}
+  if(paperZZStyle()==='xuli'){paperSetZZStyle(_lastNonXuliStyle||'formal');}
   document.querySelectorAll('input[name=pPaperKind]').forEach(input=>{input.checked=input.value===kind;});
   kind=paperPreviewKind();
   _paperSettingsPage=0;
@@ -6999,6 +7009,11 @@ function _pvRunningHeader(){
 }
 // 把題目切成一張張 B4/A4 紙（用實際量測換頁，超過頁高就換下一張，像 Word）。
 function _pvRenderPaged(outputHost,editable=true){
+  if(!outputHost&&paperZZStyle()==='xuli'&&(typeof ZZDocHtml==='undefined'||typeof ZZExam==='undefined'||!ZZExam.buildParts)){
+    const h=document.getElementById('pvSheet');
+    if(h){h.className='pv-wordhost';h.innerHTML='<div class="pv-word-msg">Word 排版程式沒有載入成功，所以無法顯示許力專用版面。<br><small>ZZExam：'+typeof ZZExam+'　ZZDocHtml：'+typeof ZZDocHtml+'<br>錯誤紀錄：'+esc((window.__jsErrs||[]).slice(0,6).join('；')||'（無）')+'<br>請把這段文字截圖給我。</small></div>';}
+    return;
+  }
   if(!outputHost&&PV_WORD_VIEW&&typeof ZZDocHtml!=='undefined'&&typeof ZZExam!=='undefined'&&ZZExam.buildParts)return _pvRenderWord();
   if(typeof syncPaperMetadataControls==='function')syncPaperMetadataControls();
   const kind=paperPreviewKind();
@@ -11128,17 +11143,21 @@ async function _zzExamSpec(kind,opts){
     sections.push({title:_PAPER_SECTION_LABEL[k],score:sc?sc.text:'',items});
   }
   const paper=val('pPaperSize')==='B4'?'B4':'A4';
+  const _style=val('pZZStyle')||'formal';
+  const _xuliLabel=examName||scope||range||'';
+  {const _xb=document.getElementById('pXuliB');if(_xb&&!_xb.dataset.edited&&_xuliLabel&&_xb.value!==_xuliLabel)_xb.value=_xuliLabel;}
+  const _xuliA=val('pXuliA'),_xuliB=val('pXuliB'),_xuliTitleFinal=(_xuliA||'國中自然')+((_xuliB||_xuliLabel)?'【'+(_xuliB||_xuliLabel)+'】':'');
   const base={kind,paper,teacher:opts.teacher!==false,sections,title,style:val('pZZStyle')||'formal',field:_zzMainField(),twoCol:!!(document.getElementById('pTwoCol')||{}).checked};
-  if(kind==='formal')return {...base,meta:{subject,book:bookName,label:examName||range},running:{left:subject+'　正式版考卷',right:[bookName,range].filter(Boolean).join('　')},footer:[subject,bookName].filter(Boolean).join('·')};
-  if(kind==='pre')return {...base,meta:{subject,book:bookName,label:examName||range},running:{left:subject+' 課前考',right:[bookName,range].filter(Boolean).join('　')},footer:[subject,bookName].filter(Boolean).join('·')};
-  if(kind==='abk')return {...base,meta:{variant:metadata.variant,chapter:examName||metadata.title||title,code:metadata.code},running:{left:'輔導課 '+metadata.variant+' 卷',right:metadata.code},footer:[subject,bookName].filter(Boolean).join('·')+(examName?'　'+examName:'')};
+  if(kind==='formal')return {...base,meta:{xuliHead:_style==='xuli'?_xuliTitleFinal:'',subject,book:bookName,label:examName||range},running:{left:subject+'　正式版考卷',right:[bookName,range].filter(Boolean).join('　')},footer:[subject,bookName].filter(Boolean).join('·')};
+  if(kind==='pre')return {...base,meta:{xuliHead:_style==='xuli'?_xuliTitleFinal:'',subject,book:bookName,label:examName||range},running:{left:subject+' 課前考',right:[bookName,range].filter(Boolean).join('　')},footer:[subject,bookName].filter(Boolean).join('·')};
+  if(kind==='abk')return {...base,meta:{xuliHead:_style==='xuli'?_xuliTitleFinal:'',variant:metadata.variant,chapter:examName||metadata.title||title,code:metadata.code},running:{left:'輔導課 '+metadata.variant+' 卷',right:metadata.code},footer:[subject,bookName].filter(Boolean).join('·')+(examName?'　'+examName:'')};
   if(kind==='golden'){
     const g=readGoldenMetadata();
     return {...base,meta:{year:g.gold_year,semester:g.gold_semester,subject:g.gold_subject,examTitle:g.gold_exam_title,version:g.gold_version,scope:g.gold_scope},
       running:{left:g.gold_subject+' 黃金模擬考',right:`${g.gold_year}-${g.gold_semester}　${g.gold_exam_title}`},footer:g.gold_subject};
   }
   // 模考題本
-  return {...base,meta:{bookTitle:'茲茲文教模考題本',subject:val('pSubject')||'自然科',exam:examName||title,scope,count:qno},
+  return {...base,meta:{xuliHead:_style==='xuli'?_xuliTitleFinal:'',bookTitle:'茲茲文教模考題本',subject:val('pSubject')||'自然科',exam:examName||title,scope,count:qno},
     running:{left:[examName||title,val('pSubject')||'自然科'].join('　'),right:scope},footer:val('pSubject')||'自然科'};
 }
 // 選題裡最多的領域（理化／生物／地科），給「科目彩色講義」風格決定顏色；混合或沒填就用自然藍
@@ -11224,6 +11243,7 @@ async function _pvRenderWord0(){
   host.innerHTML='<div class="pv-word-msg">正在依 Word 版面排版…</div>';
   try{
     const docs=await _zzPreviewDocs();if(my!==_pvWordToken)return;
+    if(paperZZStyle()==='xuli'&&docs[0]&&docs[0].parts&&docs[0].parts.kind!=='xuli'){host.innerHTML='<div class="pv-word-msg">目前載入的 Word 排版程式還是舊版，沒有許力專用格式。<br><small>請按 Ctrl+Shift+R（Mac：Cmd+Shift+R）強制重新整理頁面。</small></div>';return;}
     const pages=_zzRenderDocs(docs);
     host.innerHTML='';pages.forEach(o=>host.appendChild(o.el));
     _pvMarkEditable(host);
@@ -12047,8 +12067,8 @@ async function downloadWordDoc(){
   <script src="paper-layouts.js"></script>
   <script src="paper-metadata.js"></script>
   <script src="paper-output.js"></script>
-  <script src="zz-exam-docx.js"></script>
-  <script src="zz-docx-html.js"></script>
+  <script src="zz-exam-docx.js?v=20261217b"></script>
+  <script src="zz-docx-html.js?v=20261217c"></script>
   <script src="mt-embed-client.js"></script>
   <script src="announce.js"></script>
   <script src="patchnotes.js" defer></script>
