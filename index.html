@@ -10858,14 +10858,21 @@ function _tplFitImage(width,height,kind){
   const scale=Math.min(1,maxW/width,maxH/height);
   return [width*scale,height*scale];
 }
+// 同一張圖（相同 src）只下載、解碼、轉 PNG 一次：預覽每動一下就重排，不能每次都把整份卷子的圖重新處理一遍（這是預覽卡頓的主因）
+const _tplImgMemo=new Map();
 async function _tplResolveImgs(imgs){
   const out=[];
   for(const im of (imgs||[])){
     if(!im||!im.src)continue;
-    const p=await _imgToBase64(im);
+    let prep=_tplImgMemo.get(im.src);
+    if(prep===undefined){
+      const p=await _imgToBase64(im);
+      prep=(p&&p.b64)?await _tplPrepareImage(p):null;
+      if(prep){if(_tplImgMemo.size>400)_tplImgMemo.delete(_tplImgMemo.keys().next().value);_tplImgMemo.set(im.src,prep);}
+    }
     // layout 供 _preFloatQuestionImages 依輸出順序對應同一張 Word anchor；圖片模組只讀 src/width/height，
     // 額外欄位不影響範本渲染。
-    if(p&&p.b64)out.push({...await _tplPrepareImage(p),layout:{x:im.x,y:Number(im.y)||0,width:Number(im.width)||65}});
+    if(prep)out.push({...prep,layout:{x:im.x,y:Number(im.y)||0,width:Number(im.width)||65}});
   }
   return out;
 }
@@ -11089,6 +11096,8 @@ function _zzSplitChoice(text){
   for(const p of parts){if(/^\([A-Ea-e]\)/.test(p))options.push(p.replace(/\n+/g,' ').trim());else if(options.length)options[options.length-1]+=' '+p.trim();}
   return {stem:stem.trim(),options};
 }
+const _zzBytesMemo=new Map();
+function _zzBytesOf(b64){let b=_zzBytesMemo.get(b64);if(!b){b=_b64ToBytes(b64);if(_zzBytesMemo.size>400)_zzBytesMemo.delete(_zzBytesMemo.keys().next().value);_zzBytesMemo.set(b64,b);}return b;}
 async function _zzImages(imgs,kind,qid){
   const out=[];
   const orig=(imgs||[]).map((im,i)=>({im,i})).filter(o=>o.im&&o.im.src);
@@ -11102,7 +11111,7 @@ async function _zzImages(imgs,kind,qid){
     let w,h;const zw=o&&Number(o.zzw)>0?Number(o.zzw):0;
     if(zw){const cap=kind==='abk'?400:600,ww=Math.max(20,Math.min(cap,zw));w=ww;h=im.height*ww/im.width;}
     else [w,h]=_tplFitImage(im.width,im.height,kind);
-    out.push({bytes:_b64ToBytes(im.src),ext:'png',cx:Math.round(w*9525),cy:Math.round(h*9525),align:o&&['left','center','right'].includes(o.zzalign)?o.zzalign:'center',tag:qid&&idx>=0?qid+'_'+idx:''});
+    out.push({bytes:_zzBytesOf(im.src),ext:'png',cx:Math.round(w*9525),cy:Math.round(h*9525),align:o&&['left','center','right'].includes(o.zzalign)?o.zzalign:'center',tag:qid&&idx>=0?qid+'_'+idx:''});
   }
   return out;
 }
@@ -11217,6 +11226,7 @@ async function _zzPreviewDocs(){
   return docs;
 }
 // Word 預覽：文字裡的 $…$ 先畫成算式再排版（匯出的 Word 檔內容不變，仍是 $…$ 供 MathType 轉換）；點進去編輯時才顯示原始 LaTeX
+const _pvKatexMemo=new Map();
 function _pvMathInto(text,span){
   if(!window.katex)return false;
   try{
@@ -11227,7 +11237,8 @@ function _pvMathInto(text,span){
       html+=esc(text.slice(pos,sp.a));
       const latex=text.slice(sp.a+w,sp.b-w).replace(/[\r\n]+/g,' ').trim();
       const l=typeof fixTexTypos==='function'?fixTexTypos(latex):latex;
-      html+=katex.renderToString(l,{throwOnError:false,displayMode:false});pos=sp.b;
+      let kh=_pvKatexMemo.get(l);if(kh===undefined){kh=katex.renderToString(l,{throwOnError:false,displayMode:false});if(_pvKatexMemo.size>3000)_pvKatexMemo.clear();_pvKatexMemo.set(l,kh);}
+      html+=kh;pos=sp.b;
     });
     html+=esc(text.slice(pos));span.innerHTML=html;return true;
   }catch(e){return false;}
@@ -11248,7 +11259,7 @@ async function _pvRenderWord0(){
   const host=document.getElementById('pvSheet');if(!host)return;
   const my=++_pvWordToken;host.className='pv-wordhost';host.style.zoom='';
   if(!PICKS.size){host.innerHTML='<div class="pv-word-msg">尚未選題</div>';return;}
-  host.innerHTML='<div class="pv-word-msg">正在依 Word 版面排版…</div>';
+  if(!host.querySelector('.zzpg'))host.innerHTML='<div class="pv-word-msg">正在依 Word 版面排版…</div>';   // 第一次才顯示；之後重排沿用舊頁面，算好再換，不閃白
   try{
     const docs=await _zzPreviewDocs();if(my!==_pvWordToken)return;
     if(paperZZStyle()==='xuli'&&docs[0]&&docs[0].parts&&docs[0].parts.kind!=='xuli'){host.innerHTML='<div class="pv-word-msg">目前載入的 Word 排版程式還是舊版，沒有許力專用格式。<br><small>請按 Ctrl+Shift+R（Mac：Cmd+Shift+R）強制重新整理頁面。</small></div>';return;}
@@ -11752,15 +11763,57 @@ async function _tblSave(rec,tables){
   if(ok){_edHistPush({kind:'q',id:rec.id,patch:{tables:{b:old,a:neu}}});await _edRerender();}
   return ok;
 }
+// 小動作（改格子字、拉欄寬列高、加減列欄、刪表格）：畫面上已經改好了，只更新記憶體並在背景存檔，不整份重新排版（整份重排在 22 頁的卷子要好幾百毫秒）
+let _tblIdle=null,_tblSaving=false;const _tblPend=new Map();
+// 靜音存檔（表格、圖片縮放）：畫面已經是改好的樣子，只更新記憶體並在背景存檔，不整份重新排版
+function _quietPersist(kind,rec,fields){
+  const id=kind==='p'?rec.groupId:rec.id,key=kind+'|'+id,cur=_tblPend.get(key);
+  Object.assign(rec,fields);
+  _tblPend.set(key,{kind,id,fields:{...(cur?cur.fields:{}),...fields}});_tblFlush();
+  // 分頁位置可能因內容變高變矮而改變：停手 8 秒後（且沒有在編輯）才悄悄重排一次
+  clearTimeout(_tblIdle);_tblIdle=setTimeout(()=>{if(!_ED&&!document.querySelector('.pv-wordhost .zztbl td[contenteditable=true]')&&_edActive())_edRerender();},8000);
+}
+function _tblPersist(rid,tables){
+  const rec=DB.find(x=>x.id===rid);if(!rec)return;
+  const old=JSON.parse(JSON.stringify(rec.tables||[])),neu=JSON.parse(JSON.stringify(tables));
+  _edHistPush({kind:'q',id:rid,patch:{tables:{b:old,a:JSON.parse(JSON.stringify(neu))}}});
+  _quietPersist('q',rec,{tables:neu});
+}
+// 背景存檔：同一時間只存一筆，連續操作只存最新的一版；存檔回來前記憶體裡的資料一律以「最新的」為準，不會被舊版蓋回去
+async function _tblFlush(){
+  if(_tblSaving)return;_tblSaving=true;
+  try{
+    while(_tblPend.size){
+      const [key,job]=_tblPend.entries().next().value;_tblPend.delete(key);
+      const find=()=>job.kind==='p'?PASSAGES[job.id]:DB.find(x=>x.id===job.id);
+      const r=find();if(!r)continue;
+      await _edSaveRec(job.kind,r,job.fields);
+      const r2=find(),nx=_tblPend.get(key);if(r2&&nx)Object.assign(r2,nx.fields);
+    }
+  }catch(e){console.error(e);}
+  finally{_tblSaving=false;}
+}
+function _tblDom(tag){return document.querySelector('.pv-wordhost .zztbl[data-zztbl="'+CSS.escape(tag)+'"]');}
+// 表格在畫面上的外框（span.zztbl／.zzshape／svg／.ztx／table）跟著欄寬列高更新
+function _tblFit(w){
+  const tbl=w.querySelector('table');if(!tbl)return;
+  const cols=[...tbl.querySelectorAll('colgroup col')],W=cols.reduce((a,c)=>a+(parseFloat(c.style.width)||0),0);
+  tbl.style.width=W+'px';
+  const sh=w.querySelector('.zzshape'),tx=w.querySelector('.ztx'),sv=w.querySelector('svg'),rc=w.querySelector('svg rect');
+  const H=tbl.offsetHeight;
+  w.style.width=W+'px';if(sh){sh.style.width=W+'px';sh.style.height=H+'px';}if(tx)tx.style.width=W+'px';
+  if(sv){sv.setAttribute('width',W);sv.setAttribute('height',H);}if(rc){rc.setAttribute('width',W);rc.setAttribute('height',H);}
+}
 function _tblCellPos(td){const tr=td.parentElement,tb=tr.parentElement;return{r:[...tb.children].indexOf(tr),c:[...tr.children].indexOf(td)};}
-async function _tblCommitCell(td,tag,r,c){
+function _tblCommitCell(td,tag,r,c){
   td.removeAttribute('contenteditable');
+  const w=td.closest('.zztbl');if(w)_tblFit(w);
   if(!td._dirty)return;
   const L=_tblLocate(tag);if(!L||!L.tb.rows[r]||L.tb.rows[r][c]===undefined)return;
   const txt=td.innerText.replace(/\u200b/g,'').replace(/\n+$/,'');
   if(String(L.tb.rows[r][c])===txt)return;
   const tables=JSON.parse(JSON.stringify(L.rec.tables));tables[L.ti].rows[r][c]=txt;
-  await _tblSave(L.rec,tables);
+  _tblPersist(L.rec.id,tables);
 }
 function _tblActivate(td,pt){
   const w=td.closest('.zztbl'),tag=w.dataset.zztbl,pos=_tblCellPos(td);
@@ -11786,21 +11839,24 @@ function _tblMouseDown(e){
 }
 function _tblDragStart(e,td,kind){
   const w=td.closest('.zztbl'),tag=w.dataset.zztbl,L=_tblLocate(tag);if(!L)return;
-  _tblSelect(w,_tblCellPos(td));
-  const tbl=w.querySelector('table'),cols=[...tbl.querySelectorAll('colgroup col')],pos=_tblCellPos(td);
-  const sumTw=(L.tb.colW||[]).reduce((a,b)=>a+(+b||0),0)||1,pxTw=tbl.getBoundingClientRect().width/sumTw;
-  const rc=td.getBoundingClientRect(),w0=rc.width,h0=rc.height,tw0=tbl.getBoundingClientRect().width,x0=e.clientX,y0=e.clientY;
-  let nw=w0,nh=h0;
+  const pos=_tblCellPos(td);_tblSelect(w,pos);
+  const tbl=w.querySelector('table'),cols=[...tbl.querySelectorAll('colgroup col')],tr=td.parentElement;
+  const nc=L.tb.rows[0].length,colW0=(L.tb.colW&&L.tb.colW.length===nc?L.tb.colW:Array(nc).fill(1400)).map(Number);
+  const sumTw=colW0.reduce((a,b)=>a+b,0)||1,pxTw=tbl.getBoundingClientRect().width/sumTw;
+  const zoomK=tbl.offsetWidth?tbl.getBoundingClientRect().width/tbl.offsetWidth:1;   // 預覽縮放（窄螢幕時整頁有 zoom）
+  const c0=parseFloat(cols[pos.c]&&cols[pos.c].style.width)||td.offsetWidth,h0=tr.offsetHeight,x0=e.clientX,y0=e.clientY;
+  let nw=c0,nh=h0;
   const mv=ev=>{
-    if(kind==='col'){nw=Math.max(24,w0+ev.clientX-x0);if(cols[pos.c])cols[pos.c].style.width=nw+'px';tbl.style.width=(tw0+nw-w0)+'px';}
-    else{nh=Math.max(14,h0+ev.clientY-y0);tbl.querySelectorAll('tr').forEach(tr=>{tr.style.height=nh+'px';});}
+    if(kind==='col'){nw=Math.max(18,c0+(ev.clientX-x0)/zoomK);if(cols[pos.c])cols[pos.c].style.width=nw+'px';}
+    else{nh=Math.max(12,h0+(ev.clientY-y0)/zoomK);tr.style.height=nh+'px';}
+    _tblFit(w);
   };
-  const up=async()=>{
+  const up=()=>{
     document.removeEventListener('mousemove',mv,true);document.removeEventListener('mouseup',up,true);
     const tables=JSON.parse(JSON.stringify(L.rec.tables)),t=tables[L.ti];
-    if(kind==='col'){t.colW=(t.colW&&t.colW.length?t.colW:Array(t.rows[0].length).fill(1400));t.colW[pos.c]=Math.max(500,Math.round(nw/pxTw));}
-    else t.rowH=Math.max(300,Math.round(nh/pxTw));
-    await _tblSave(L.rec,tables);
+    if(kind==='col'){t.colW=colW0.slice();t.colW[pos.c]=Math.max(500,Math.round(nw*zoomK/(pxTw)));}
+    else{const n=t.rows.length;t.rowH=Array.isArray(t.rowH)?t.rowH.slice():Array(n).fill(+t.rowH||440);while(t.rowH.length<n)t.rowH.push(440);t.rowH[pos.r]=Math.max(300,Math.round(nh*zoomK/pxTw));}
+    _tblPersist(L.rec.id,tables);
   };
   document.addEventListener('mousemove',mv,true);document.addEventListener('mouseup',up,true);
 }
@@ -11814,7 +11870,7 @@ async function edTblAdd(R,C){
   if(_ED)await _edCommit();await _edRender;
   const rec=DB.find(x=>x.id===rid);if(!rec)return;
   const cw=Math.max(700,Math.min(1800,Math.round(7200/C)));
-  const tb={id:'t'+Date.now().toString(36),rows:Array.from({length:R},()=>Array(C).fill('')),colW:Array(C).fill(cw),rowH:440};
+  const tb={id:'t'+Date.now().toString(36),rows:Array.from({length:R},()=>Array(C).fill('')),colW:Array(C).fill(cw),rowH:Array(R).fill(440)};
   _edReveal=true;await _tblSave(rec,[...(rec.tables||[]),tb]);
 }
 // 像 Word：按「表格」出現格子，滑過去選大小（欄×列），點一下就插入
@@ -11839,24 +11895,35 @@ document.addEventListener('mousedown',e=>{const pk=document.getElementById('pvTb
 async function edTblOp(op){
   if(!_PVTBL){_edToast('先點一下表格裡的格子');return;}
   const L=_tblLocate(_PVTBL.tag);if(!L)return;
+  const w=_tblDom(_PVTBL.tag),tbl=w&&w.querySelector('table');
   const tables=JSON.parse(JSON.stringify(L.rec.tables)),t=tables[L.ti],nc=t.rows[0]?t.rows[0].length:1;
   const r=Math.min(_PVTBL.r||0,t.rows.length-1),c=Math.min(_PVTBL.c||0,nc-1);
-  t.colW=(t.colW&&t.colW.length===nc)?t.colW:Array(nc).fill(1400);
-  const avg=Math.round(t.colW.reduce((a,b)=>a+(+b||0),0)/nc)||1400;
-  if(op==='rowAbove'){t.rows.splice(r,0,Array(nc).fill(''));_PVTBL.r=r+1;}
-  else if(op==='rowBelow')t.rows.splice(r+1,0,Array(nc).fill(''));
-  else if(op==='colLeft'){t.rows.forEach(x=>x.splice(c,0,''));t.colW.splice(c,0,avg);_PVTBL.c=c+1;}
-  else if(op==='colRight'){t.rows.forEach(x=>x.splice(c+1,0,''));t.colW.splice(c+1,0,avg);}
-  else if(op==='delRow'){if(t.rows.length<=1){_edToast('表格至少要有一列（要全部刪掉請按「刪表格」）');return;}t.rows.splice(r,1);_PVTBL.r=Math.min(r,t.rows.length-1);}
-  else if(op==='delCol'){if(nc<=1){_edToast('表格至少要有一欄（要全部刪掉請按「刪表格」）');return;}t.rows.forEach(x=>x.splice(c,1));t.colW.splice(c,1);_PVTBL.c=Math.min(c,nc-2);}
+  t.colW=(t.colW&&t.colW.length===nc)?t.colW.map(Number):Array(nc).fill(1400);
+  t.rowH=Array.isArray(t.rowH)?t.rowH.slice():Array(t.rows.length).fill(+t.rowH||440);
+  const avg=Math.round(t.colW.reduce((a,b)=>a+b,0)/nc)||1400;
+  const trs=tbl?[...tbl.querySelectorAll('tbody>tr')]:[],cols=tbl?[...tbl.querySelectorAll('colgroup col')]:[];
+  const sumTw=t.colW.reduce((a,b)=>a+b,0)||1,pxTw=tbl?tbl.getBoundingClientRect().width/sumTw/((tbl.offsetWidth?tbl.getBoundingClientRect().width/tbl.offsetWidth:1)||1):0.06;
+  const blank=td=>{td.querySelectorAll('.zseg span').forEach(sp=>{sp.textContent='\u200b';});td.removeAttribute('contenteditable');return td;};
+  const newRow=(ref,at)=>{const nr=ref.cloneNode(true);nr.querySelectorAll('td').forEach(blank);at==='before'?ref.before(nr):ref.after(nr);};
+  const newCol=(at)=>{const px=avg*pxTw;const nc2=cols[c].cloneNode(true);nc2.style.width=px+'px';at==='before'?cols[c].before(nc2):cols[c].after(nc2);trs.forEach(tr=>{const ref=tr.children[c];if(!ref)return;const nt=blank(ref.cloneNode(true));at==='before'?ref.before(nt):ref.after(nt);});};
+  if(op==='rowAbove'){t.rows.splice(r,0,Array(nc).fill(''));t.rowH.splice(r,0,t.rowH[r]);if(trs[r])newRow(trs[r],'before');_PVTBL.r=r+1;}
+  else if(op==='rowBelow'){t.rows.splice(r+1,0,Array(nc).fill(''));t.rowH.splice(r+1,0,t.rowH[r]);if(trs[r])newRow(trs[r],'after');}
+  else if(op==='colLeft'){t.rows.forEach(x=>x.splice(c,0,''));t.colW.splice(c,0,avg);if(cols[c])newCol('before');_PVTBL.c=c+1;}
+  else if(op==='colRight'){t.rows.forEach(x=>x.splice(c+1,0,''));t.colW.splice(c+1,0,avg);if(cols[c])newCol('after');}
+  else if(op==='delRow'){if(t.rows.length<=1){_edToast('表格至少要有一列（要全部刪掉請按「刪表格」）');return;}t.rows.splice(r,1);t.rowH.splice(r,1);if(trs[r])trs[r].remove();_PVTBL.r=Math.min(r,t.rows.length-1);}
+  else if(op==='delCol'){if(nc<=1){_edToast('表格至少要有一欄（要全部刪掉請按「刪表格」）');return;}t.rows.forEach(x=>x.splice(c,1));t.colW.splice(c,1);if(cols[c])cols[c].remove();trs.forEach(tr=>{if(tr.children[c])tr.children[c].remove();});_PVTBL.c=Math.min(c,nc-2);}
   else return;
-  await _tblSave(L.rec,tables);
+  if(w)_tblFit(w);
+  _tblPersist(L.rec.id,tables);
 }
 async function edTblDel(){
   if(!_PVTBL)return;const L=_tblLocate(_PVTBL.tag);if(!L)return;
   if(!confirm('要刪除這個表格嗎？（可用 Ctrl+Z 復原）'))return;
   const tables=JSON.parse(JSON.stringify(L.rec.tables));tables.splice(L.ti,1);
-  _PVTBL=null;await _tblSave(L.rec,tables);_edRibbonSync();
+  const w=_tblDom(_PVTBL.tag);_PVTBL=null;
+  // 後面的表格代號（題目id_序號）會往前移，畫面一次重排才對得上；刪最後一個表格時直接就地移除
+  if(L.ti===L.rec.tables.length-1&&w){w.remove();_tblPersist(L.rec.id,tables);_edRibbonSync();}
+  else await _tblSave(L.rec,tables);
 }
 async function _edPickImg(tag){
   if(_ED)await _edCommit();
@@ -11890,20 +11957,24 @@ function _pvImgSelect(el){
     ev.preventDefault();ev.stopPropagation();h.setPointerCapture(ev.pointerId);
     const r0=el.getBoundingClientRect(),w0=r0.width,h0=r0.height,x0=ev.clientX,y0=ev.clientY,z=el.offsetWidth?r0.width/el.offsetWidth:1,base=+el.dataset.w0||w0;   // z：預覽縮放（窄螢幕時 host 有 zoom），滑鼠位移是螢幕像素，要除掉才會貼著游標
     h.onpointermove=e=>{const nw=_edResizeW(h.dataset.c,w0,h0,e.clientX-x0,e.clientY-y0,24);el.style.width=(nw/z)+'px';el.style.height=(nw*h0/w0/z)+'px';_pvImgPlace();showB(base*nw/w0,base*nw/w0*h0/w0);};
-    h.onpointerup=e=>{h.onpointermove=h.onpointerup=null;const rw=el.getBoundingClientRect().width;_pvImgSave({zzw:_edClampZzw(base*rw/w0)});};
+    h.onpointerup=e=>{h.onpointermove=h.onpointerup=null;const rw=el.getBoundingClientRect().width;_pvImgSave({zzw:_edClampZzw(base*rw/w0)},true);};
   });
   _edRibbonSync();
 }
 // 圖片修改一律走這裡：存回題庫＋記入復原歷程＋重排後保持選取
-async function _edImgMutate(fn,keep){
+async function _edImgMutate(fn,keep,quiet){
   if(!_PVIMG)return false;const f=_pvImgFind(_PVIMG.tag);if(!f)return false;
   const before=f.it.imgs,after=fn(before,f.idx),kind=f.passage?'p':'q';
   _PVIMG.keep=keep!==false;
+  if(quiet){   // 拖把手縮放：畫面上已經是新大小，只更新記憶體＋背景存檔，不整份重排
+    _edHistPush({kind,id:f.passage?f.it.groupId:f.it.id,patch:{imgs:{b:before,a:after}}});
+    _quietPersist(kind,f.it,{imgs:after});return true;
+  }
   const ok=await _edSaveRec(kind,f.it,{imgs:after});
   if(ok)_edHistPush({kind,id:f.passage?f.it.groupId:f.it.id,patch:{imgs:{b:before,a:after}}});
   await _edRerender();return ok;
 }
-function _pvImgSave(patch){return _edImgMutate((imgs,i)=>_edImgsPatch(imgs,i,patch));}
+function _pvImgSave(patch,quiet){return _edImgMutate((imgs,i)=>_edImgsPatch(imgs,i,patch),undefined,quiet);}
 function edImgAlign(a){if(_PVIMG)_pvImgSave({zzalign:a});}
 // 選取圖片後：編輯＝用數學工具回編（只限用數學工具畫的圖）；更換＝選新圖檔換掉，大小與對齊維持不變
 async function edImgEdit(){
@@ -12218,7 +12289,7 @@ async function downloadWordDoc(){
   <script src="paper-layouts.js"></script>
   <script src="paper-metadata.js"></script>
   <script src="paper-output.js"></script>
-  <script src="zz-exam-docx.js?v=20261217g"></script>
+  <script src="zz-exam-docx.js?v=20261217j"></script>
   <script src="zz-docx-html.js?v=20261217d"></script>
   <script src="mt-embed-client.js?v=20261217g"></script>
   <script src="announce.js"></script>

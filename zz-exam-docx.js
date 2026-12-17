@@ -449,14 +449,17 @@
     const nc = Math.max(1, ...rows.map((r) => r.length));
     rows.forEach((r) => { while (r.length < nc) r.push(''); });
     const colW = Array.from({ length: nc }, (_, i) => Math.max(500, Math.round(+((tb.colW || [])[i]) || 1400)));
-    return { rows, colW, rowH: Math.max(300, Math.round(+tb.rowH || 440)) };
+    // 列高：舊資料是一個數字（每列一樣高）；新資料是每列各自的陣列
+    const rh = Array.isArray(tb.rowH) ? tb.rowH : null, base = Math.max(300, Math.round(+tb.rowH || 440));
+    const rowH = rows.map((_, i) => Math.max(300, Math.round(rh ? (+rh[i] || 440) : base)));
+    return { rows, colW, rowH };
   }
   const tblWidthTw = (t) => t.colW.reduce((a, b) => a + b, 0);
-  const tblHeightTw = (t) => t.rows.length * t.rowH + 60;
+  const tblHeightTw = (t) => t.rowH.reduce((a, b) => a + b, 0) + 60;
   function tblXml(t, fmt) {
     const bd = (n) => `<w:${n} w:val="single" w:sz="4" w:space="0" w:color="000000"/>`;
     const grid = t.colW.map((w) => `<w:gridCol w:w="${w}"/>`).join('');
-    const rows = t.rows.map((r) => `<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="${t.rowH}" w:hRule="atLeast"/></w:trPr>${r.map((c, i) => {
+    const rows = t.rows.map((r, ri) => `<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="${t.rowH[ri]}" w:hRule="atLeast"/></w:trPr>${r.map((c, i) => {
       const parts = String(c).split(/\r?\n/);
       const runs = parts.map((ln, k) => (k ? '<w:r><w:br/></w:r>' : '') + fmt(ln)).join('');
       return `<w:tc><w:tcPr><w:tcW w:w="${t.colW[i]}" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:snapToGrid w:val="0"/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>${runs}</w:p></w:tc>`;
