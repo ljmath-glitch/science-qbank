@@ -235,7 +235,11 @@
   .paper-kind-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .paper-kind-row .chk{display:flex;align-items:flex-start;gap:5px;min-height:59px;padding:9px 8px;border:1px solid #e6d4bd;border-radius:8px;background:#fffaf3;font-size:12px;font-weight:750;line-height:1.35}
   .paper-kind-row .chk small{display:block;color:#8b7464;font-size:10px;font-weight:500;margin-top:3px}
-  .pdoc-viewport{flex:1 1 auto;min-height:clamp(430px,55vh,570px);padding:18px;overflow:auto;display:flex;align-items:flex-start;justify-content:center}
+  .pdoc-viewport{flex:1 1 auto;min-height:clamp(430px,55vh,570px);padding:18px;overflow:auto;display:flex;align-items:flex-start;justify-content:safe center}
+  .paper-settings-preview{height:calc(72vh - 32px);min-height:360px}.paper-settings-preview .pdoc-viewport{min-height:0;flex:1 1 0}
+  #paperDlg.pdoc-wide .paper-settings-preview{height:calc(86vh - 32px)}
+  .pdoc-zoom{display:inline-flex;flex-wrap:nowrap;align-items:center;gap:4px;margin-left:auto}.pdoc-zoom button{width:auto!important;min-width:30px;white-space:nowrap;height:28px;padding:0 8px;border:1px solid #d8cdbd;border-radius:7px;background:#fff;color:#5a4036;font:inherit;font-size:12px;cursor:pointer}.pdoc-zoom button:hover{border-color:#850103;color:#850103}.pdoc-zoom #pdocZoomPct{min-width:42px;text-align:center;font-size:12px;color:#6b5a4d}
+  #paperDlg.pdoc-wide{width:98vw;max-width:98vw}#paperDlg.pdoc-wide .dlg-body{max-height:86vh}#paperDlg.pdoc-wide .paper-settings-layout{grid-template-columns:minmax(300px,.38fr) minmax(0,1.62fr)}#paperDlg.pdoc-wide .paper-settings-controls{max-height:86vh}
   .pdoc-scale-stage{position:relative;margin:0 auto}
   .pdoc-scale-inner{position:absolute;top:0;left:0;transform-origin:top left;display:flex;flex-direction:column;gap:28px}
   .pdoc-scale-inner.mock-thumbnails{flex-direction:row}
@@ -250,7 +254,7 @@
   .pdoc-pre-top{font-size:10px;letter-spacing:.4px;margin-bottom:14px}.pdoc-pre-head{height:92px;display:grid;grid-template-columns:104px 1fr 7px 1fr;border:1px solid #bbb;background:linear-gradient(100deg,#fff 17%,#f4f4f4 45%,#d8d8d8);align-items:center}.pdoc-pre-logo{text-align:center;background:#fff;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#a5935b;letter-spacing:2px;font-size:9px}.pdoc-pre-logo img{height:48px;width:auto;object-fit:contain}.pdoc-pre-main{font-size:26px;font-weight:800;padding:0 20px}.pdoc-pre-divider{height:65%;background:#222}.pdoc-pre-name{font-size:22px;font-weight:800;padding:0 18px}
   .pdoc-abk-watermark{position:absolute;z-index:0;left:-235px;top:78px;width:560px;height:660px;background:url('watermark.png') left top/500px auto no-repeat;opacity:.82;pointer-events:none}.pdoc-sheet.abk>*:not(.pdoc-abk-watermark){position:relative;z-index:1}.pdoc-abk-top{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:start;gap:10px;border-bottom:4px double #555;padding-bottom:12px}.pdoc-abk-top .brand{font-size:12px;line-height:1.2}.pdoc-abk-top .chapter{text-align:center;font-size:20px;font-weight:800;line-height:1.25}.pdoc-abk-top .code{text-align:right;font-size:12px}.pdoc-abk-top .code small{display:block;margin-top:20px;border-bottom:1px solid #777}.pdoc-sheet.abk .pdoc-question-columns{margin-top:12px;column-gap:28px}.pdoc-sheet.abk .abk-preview-options{display:grid;gap:0 10px;margin-top:2px}.pdoc-sheet.abk .abk-preview-options span{min-width:0}
   .pdoc-mock-cover-top{display:flex;justify-content:space-between;align-items:start}.pdoc-mock-cover-top img{width:95px}.pdoc-mock-cover-top .boxes{display:grid;grid-template-columns:repeat(3,92px);font-size:11px}.pdoc-mock-cover-top .boxes span{border:1px solid #555;padding:9px 3px;text-align:center}.pdoc-mock-title{margin:110px auto 0;text-align:center;border:3px double #333;padding:17px;width:75%;font-size:25px;font-weight:800;letter-spacing:4px}.pdoc-mock-sub{text-align:center;font-size:35px;font-weight:900;margin-top:35px}.pdoc-mock-scope{text-align:center;font-size:18px;margin-top:15px}.pdoc-mock-warning{text-align:center;border:2px solid #333;font-size:20px;font-weight:800;padding:13px;margin:72px auto 0;width:63%}.pdoc-mock-instructions{border:2px solid #444;margin-top:60px;padding:22px 30px;font-size:14px;line-height:2}.pdoc-mock-instructions b{display:block;font-size:18px;margin-bottom:8px}.pdoc-mock-footer{position:absolute;bottom:42px;left:0;right:0;text-align:center;color:#9a8b5d;letter-spacing:4px;font-size:13px}.pdoc-mock-body-top{font-size:12px;color:#888;border-bottom:1px solid #ccc;padding-bottom:8px;margin-bottom:25px}.pdoc-sheet.mock-body .pdoc-major{font-size:15px}
-  .pdoc-preview-nav{display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 12px;border-top:1px solid #e7ddcf;background:#fffdf9;color:#514c46;font-size:12px;font-weight:700}.pdoc-preview-nav button{width:30px;height:28px;border:1px solid #ded5c8;border-radius:7px;background:#fff;cursor:pointer;font-size:17px;color:#514c46}.pdoc-preview-nav button:disabled{opacity:.35;cursor:default}.pdoc-preview-nav input{width:min(45%,160px);accent-color:var(--red)}.pdoc-preview-nav span{white-space:nowrap}
+  .pdoc-preview-nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;padding:10px 12px;border-top:1px solid #e7ddcf;background:#fffdf9;color:#514c46;font-size:12px;font-weight:700}.pdoc-preview-nav button{width:30px;height:28px;border:1px solid #ded5c8;border-radius:7px;background:#fff;cursor:pointer;font-size:17px;color:#514c46}.pdoc-preview-nav button:disabled{opacity:.35;cursor:default}.pdoc-preview-nav input{width:min(45%,160px);accent-color:var(--red)}.pdoc-preview-nav span{white-space:nowrap}
   /* 茲茲系統設定卡：保留清楚層次，但不用厚重的滿版色帶。 */
   .paper-section{border:1px solid #e2d7c8;border-radius:13px;background:#fff;overflow:hidden;margin:0 0 14px;box-shadow:0 3px 11px rgba(78,48,37,.08)}
   .paper-section>summary{display:flex;align-items:center;gap:10px;min-height:44px;box-sizing:border-box;padding:0 14px;background:#fffaf3;color:var(--red);border-left:4px solid var(--red);cursor:pointer;list-style:none;font-size:14px;font-weight:800;letter-spacing:.5px}
@@ -1077,7 +1081,7 @@
         <div class="field"><label>考卷名稱</label><input type="text" id="pExamName" placeholder="112.百齡國中(二段)"></div>
       </div></div></details>
     </div>
-    <aside class="paper-settings-preview"><div class="pdoc-preview-head">文件預覽 <small>依紙張尺寸等比縮小</small></div><div class="pdoc-viewport" id="paperSettingsViewport"><div class="pdoc-scale-stage" id="paperSettingsStage"><div id="paperSettingsPreview" class="pdoc-scale-inner"></div></div></div><div class="pdoc-preview-nav"><button id="pdocPrev" type="button" aria-label="上一頁" onclick="paperPreviewTurn(-1)">‹</button><input id="pdocPageSlider" type="range" min="1" max="1" value="1" aria-label="預覽頁碼" oninput="paperPreviewGo(Number(this.value)-1)"><button id="pdocNext" type="button" aria-label="下一頁" onclick="paperPreviewTurn(1)">›</button><span id="pdocPageLabel">第 1 / 1 頁</span></div></aside>
+    <aside class="paper-settings-preview"><div class="pdoc-preview-head">文件預覽 <small>依紙張尺寸等比縮小</small></div><div class="pdoc-viewport" id="paperSettingsViewport"><div class="pdoc-scale-stage" id="paperSettingsStage"><div id="paperSettingsPreview" class="pdoc-scale-inner"></div></div></div><div class="pdoc-preview-nav"><button id="pdocPrev" type="button" aria-label="上一頁" onclick="paperPreviewTurn(-1)">‹</button><input id="pdocPageSlider" type="range" min="1" max="1" value="1" aria-label="預覽頁碼" oninput="paperPreviewGo(Number(this.value)-1)"><button id="pdocNext" type="button" aria-label="下一頁" onclick="paperPreviewTurn(1)">›</button><span id="pdocPageLabel">第 1 / 1 頁</span><span class="pdoc-zoom"><button id="pdocZoomOut" type="button" aria-label="縮小" title="縮小" onclick="paperPreviewZoom(-.1)">－</button><span id="pdocZoomPct">100%</span><button id="pdocZoomIn" type="button" aria-label="放大" title="放大（也可按住 Ctrl 滾滑鼠滾輪）" onclick="paperPreviewZoom(.1)">＋</button><button id="pdocZoomW" type="button" title="符合預覽區寬度" onclick="paperPreviewZoom('width')">符合寬度</button><button id="pdocZoomP" type="button" title="整頁縮圖" onclick="paperPreviewZoom('page')">整頁</button><button id="pdocWide" type="button" title="把預覽區域放到最大" onclick="paperPreviewWide()">⤢ 放大預覽</button></span></div></aside>
   </div></div>
   <div class="dlg-foot"><button class="btn" onclick="paperDlg.close()">← 返回預覽</button><span class="spacer"></span><button class="btn" onclick="paperDlg.close();setTimeout(function(){window.print()},250)">儲存 PDF</button><button class="btn" onclick="exportPaperCSV();paperDlg.close()">儲存 CSV</button><button class="btn" onclick="downloadPaper();paperDlg.close()">儲存 HTML</button><button class="btn" onclick="downloadSolutionWord()">儲存詳解 Word</button><button class="btn primary" onclick="downloadWordFromDlg()">儲存 Word</button></div>
 </dialog>
@@ -6487,6 +6491,8 @@ function paperPreviewChunks(items,kind){
   if(page.length||!groups.length)groups.push(page);
   return groups;
 }
+// 預覽縮放：'width'＝適合寬度（預設，字看得清楚、可上下捲動）、'page'＝整頁縮圖、數字＝自訂倍率
+let _pdocZoom='width';
 function scalePaperSettingsPreview(){
   const viewport=document.getElementById('paperSettingsViewport'),stage=document.getElementById('paperSettingsStage'),inner=document.getElementById('paperSettingsPreview');
   if(!viewport||!stage||!inner)return;
@@ -6496,12 +6502,39 @@ function scalePaperSettingsPreview(){
   const height=zp?parseFloat(zp.style.height):(isB4?1376:1123);
   inner.style.width=width+'px';
   const availableWidth=Math.max(240,viewport.clientWidth-40),availableHeight=Math.max(300,viewport.clientHeight-40);
-  const scale=Math.min(1,availableWidth/width,availableHeight/height*.9);
+  const fitW=availableWidth/width,fitP=Math.min(fitW,availableHeight/height);
+  const scale=_pdocZoom==='page'?fitP:(typeof _pdocZoom==='number'?_pdocZoom:Math.min(2,fitW));
   inner.style.transform=`scale(${scale})`;
   stage.style.width=Math.round(width*scale)+'px';
   stage.style.height=Math.ceil(height*scale)+'px';
+  const pct=document.getElementById('pdocZoomPct');if(pct)pct.textContent=Math.round(scale*100)+'%';
+  [['pdocZoomW','width'],['pdocZoomP','page']].forEach(([id,m])=>{const b=document.getElementById(id);if(b)b.style.cssText=_pdocZoom===m?'background:#850103;color:#fff;border-color:#850103':'';});
+  window.__pdocScale=scale;
 }
+function paperPreviewZoom(d){
+  const cur=window.__pdocScale||1;
+  if(d==='width'||d==='page'){_pdocZoom=d;}
+  else{_pdocZoom=Math.min(3,Math.max(.2,Math.round((cur+d)*100)/100));}
+  scalePaperSettingsPreview();
+}
+function paperPreviewWide(){
+  const dlg=document.getElementById('paperDlg');if(!dlg)return;
+  const on=dlg.classList.toggle('pdoc-wide');
+  const b=document.getElementById('pdocWide');if(b)b.textContent=on?'⤡ 縮回':'⤢ 放大預覽';
+  requestAnimationFrame(scalePaperSettingsPreview);setTimeout(scalePaperSettingsPreview,260);
+}
+document.addEventListener('wheel',e=>{
+  const v=document.getElementById('paperSettingsViewport');if(!v||!(e.ctrlKey||e.metaKey)||!v.contains(e.target))return;
+  e.preventDefault();paperPreviewZoom(e.deltaY<0?.1:-.1);
+},{passive:false});
+document.addEventListener('keydown',e=>{
+  const dlg=document.getElementById('paperDlg');if(!dlg||!dlg.open)return;
+  if(/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement||{}).tagName)||(document.activeElement||{}).isContentEditable)return;
+  if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();paperPreviewTurn(1);}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();paperPreviewTurn(-1);}
+});
 window.addEventListener('resize',scalePaperSettingsPreview);
+try{const _vp=document.getElementById('paperSettingsViewport');if(_vp&&window.ResizeObserver)new ResizeObserver(()=>scalePaperSettingsPreview()).observe(_vp);}catch(_){}
 // 解析卷預覽紙：依交接文件詳解模板（題號｜【答案】｜【詳解】＋逐選項），無框線對齊。
 function _solPreviewSheet(title,solItems){
   const line=(no,lbl,opt,txt)=>`<div class="pdoc-sol-line"><span class="pdoc-sol-no">${esc(no)}</span><span class="pdoc-sol-lbl">${lbl}</span>${opt?`<span class="pdoc-sol-opt">${esc(opt)}</span>`:''}<span class="pdoc-sol-txt">${txt}</span></div>`;
