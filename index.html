@@ -430,6 +430,8 @@
   .zz-ed-hid,.zz-ed-hidp{display:none!important}
   .pv-wordhost .zzp.zz-editing{outline:2px solid rgba(133,1,3,.5)!important;outline-offset:4px;background:rgba(133,1,3,.03)!important;border-radius:2px}.zz-ed{cursor:text}
   .zz-ed-f{outline:none;display:inline;white-space:pre-wrap;overflow-wrap:break-word;caret-color:#850103}
+  /* 編輯中靠左排：原段落是左右對齊，編輯框因為保留換行（pre-wrap）會被 Safari 把每一行都撐開成大空格 */
+  .pv-wordhost .zzp.zz-editing,.pv-wordhost .zzp.zz-editing .zz-ed,.pv-wordhost .zzp.zz-editing .zz-ed-f{text-align:left!important;text-align-last:left!important;text-justify:none!important;letter-spacing:normal!important;word-spacing:normal!important}
   .zz-ed-x{display:flex;gap:6px;margin-top:3px;color:#c0392b}.zz-ed-xl{flex:0 0 auto;font-weight:700;user-select:none}.zz-ed-fx{flex:1}
   .zz-ed-lab{user-select:none}
   .zz-eq{display:inline-block;padding:0 2px;border-radius:3px;background:rgba(133,1,3,.10);cursor:pointer;user-select:all}.zz-eq:hover{background:rgba(133,1,3,.22)}
