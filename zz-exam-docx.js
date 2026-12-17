@@ -634,6 +634,17 @@ ${st('ZXQ', '茲茲題目', 'ZXQ', `<w:numPr><w:numId w:val="2"/></w:numPr><w:ta
       return seg.replace(/>/g, '＞').replace(/=/g, '＝').replace(/</g, '＜');
     }).join('').replace(/ +/g, (m, off, str) => (/[A-Za-z]/.test(str[off - 1] || '') && /[A-Za-z]/.test(str[off + m.length] || '') ? ' ' : ''));
   }
+  // 選項排法（預覽功能區「四欄／兩欄／直列」）：沒指定＝每個選項一行（許力原規格）；four＝一行四個、two＝一行兩個，用定位點對齊
+  const XL_TAB2 = [5400];
+  function xlOptRuns(opts, mode) {
+    const cols = mode === 'four' ? 4 : mode === 'two' ? 2 : 1;
+    let runs = '';
+    for (let i = 0; i < opts.length; i += cols) {
+      runs += '<w:r><w:br/></w:r>';
+      opts.slice(i, i + cols).forEach((o, k) => { if (k) runs += R('\t', xlF()); runs += xlRun(xlText(o)); });
+    }
+    return { runs, tabs: cols === 4 ? XL_TABS : cols === 2 ? XL_TAB2 : XL_TABS };
+  }
   const xlF = (o) => ({ font: [XL.lat, XL.cjk], s: 12, ...(o || {}) });
   const xlRun = (t, o) => RT(t, xlF(o));
   let XL_FIT = 0;
@@ -652,7 +663,7 @@ ${st('ZXQ', '茲茲題目', 'ZXQ', `<w:numPr><w:numId w:val="2"/></w:numPr><w:ta
 <w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:zoom w:percent="100"/><w:defaultTabStop w:val="480"/><w:characterSpacingControl w:val="compressPunctuation"/><w:compat><w:doNotExpandShiftReturn/><w:useFELayout/><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat><w:themeFontLang w:val="en-US" w:eastAsia="zh-TW"/></w:settings>`;
   const xlPara = (content, o) => {
     o = o || {};
-    return `<w:p><w:pPr>${o.num ? `<w:numPr><w:ilvl w:val="0"/><w:numId w:val="${o.num}"/></w:numPr>` : ''}${o.kn ? '<w:keepNext/>' : ''}${o.bdr ? `<w:pBdr>${o.bdr}</w:pBdr>` : ''}<w:tabs>${(o.tabs || XL_TABS).map((t) => `<w:tab w:val="left" w:pos="${t}"/>`).join('')}</w:tabs><w:autoSpaceDE w:val="0"/><w:autoSpaceDN w:val="0"/><w:spacing w:before="${o.sb == null ? 40 : o.sb}" w:after="${o.sa == null ? 60 : o.sa}" w:line="240" w:lineRule="auto"/>${o.ind ? `<w:ind w:left="${o.ind.l}"${o.ind.h ? ` w:hanging="${o.ind.h}"` : ''}/>` : ''}<w:jc w:val="${o.jc || 'both'}"/>${o.ta ? `<w:textAlignment w:val="${o.ta}"/>` : ''}</w:pPr>${Array.isArray(content) ? content.join('') : content || ''}</w:p>`;
+    return `<w:p><w:pPr>${o.kn ? '<w:keepNext/>' : ''}${o.kl ? '<w:keepLines/>' : ''}${o.pb ? '<w:pageBreakBefore/>' : ''}${o.num ? `<w:numPr><w:ilvl w:val="0"/><w:numId w:val="${o.num}"/></w:numPr>` : ''}${o.bdr ? `<w:pBdr>${o.bdr}</w:pBdr>` : ''}<w:tabs>${(o.tabs || XL_TABS).map((t) => `<w:tab w:val="left" w:pos="${t}"/>`).join('')}</w:tabs><w:autoSpaceDE w:val="0"/><w:autoSpaceDN w:val="0"/><w:spacing w:before="${o.sb == null ? 40 : o.sb}" w:after="${o.sa == null ? 60 : o.sa}" w:line="240" w:lineRule="auto"/>${o.ind ? `<w:ind w:left="${o.ind.l}"${o.ind.h ? ` w:hanging="${o.ind.h}"` : ''}/>` : ''}<w:jc w:val="${o.jc || 'both'}"/>${o.ta ? `<w:textAlignment w:val="${o.ta}"/>` : ''}</w:pPr>${Array.isArray(content) ? content.join('') : content || ''}</w:p>`;
   };
   function xlHeader(spec) {
     const m = spec.meta || {};
@@ -714,6 +725,8 @@ ${st('ZXQ', '茲茲題目', 'ZXQ', `<w:numPr><w:numId w:val="2"/></w:numPr><w:ta
         if (it.passage) body += xlPassage(it.passage, ctx, below);
         const plan = below ? null : xlPlanFloat(it);
         const flo = !!plan;
+        const lay = it.layout || {}, hasBelow = (!flo && (it.imgs || []).length) || ((it.tables || []).length > 0 && !flo);
+        const qlay = { ...(lay.breakBefore ? { pb: true } : {}), ...(lay.keepTogether ? { kl: true, ...(hasBelow ? { kn: true } : {}) } : {}) };
         let floats = flo ? xlFloatPic(it.imgs[0], ctx, plan.vOff) : '';
         // 表格：沒有浮動圖、只有一個窄表格時靠右浮動（文繞表）；其餘獨立一段放在題目下方
         const tbs = it.tables || [], cellFmt = (x) => xlRun(xlText(x), { s: 11 });
@@ -725,12 +738,13 @@ ${st('ZXQ', '茲茲題目', 'ZXQ', `<w:numPr><w:numId w:val="2"/></w:numPr><w:ta
         if (tbFloat) floats += tableBox(tbFloat, ctx, { mode: 'float', vOff: 0, fmt: cellFmt });
         if (it.kind === 'open') {
           const stem = String(it.stem).replace(/[＿_]{2,}/g, '【　　　　】');
-          body += xlPara(bmWrap(it.id, floats + [xlRun(it.no + '.'), R('\t', xlF()), xlRun(xlText(stem))].join('')), { ind: { l: XL.left, h: XL.left } });
+          body += xlPara(bmWrap(it.id, floats + [xlRun(it.no + '.'), R('\t', xlF()), xlRun(xlText(stem))].join('')), { ind: { l: XL.left, h: XL.left }, ...qlay });
         } else {
           if (it.no !== expect) { curNum = XL_NUMNEXT++; XL_NUMS.push({ id: curNum, start: it.no }); expect = it.no; }
           let runs = floats + xlBracket(it.ans) + xlRun(xlText(it.stem));
-          (it.options || []).forEach((o) => { runs += '<w:r><w:br/></w:r>' + xlRun(xlText(o)); });
-          body += xlPara(bmWrap(it.id, runs), { num: curNum, ind: { l: XL.left, h: XL.hang } });
+          const ol = xlOptRuns(it.options || [], lay.optionMode);
+          runs += ol.runs;
+          body += xlPara(bmWrap(it.id, runs), { num: curNum, ind: { l: XL.left, h: XL.hang }, tabs: ol.tabs, ...qlay });
           expect = it.no + 1;
         }
         if (!flo) (it.imgs || []).forEach((img) => { body += xlPara(picRun(img, ctx), { jc: 'left', ind: { l: XL.left }, sa: 80 }); });
