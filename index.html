@@ -3954,6 +3954,51 @@ function bellPaperFilter(exam){_pinId=null;_pinGroupId=null;_pinExam=[exam==='�
 
 /* ===== 篩選 ===== */
 function uniq(field){return [...new Set(DB.map(x=>x[field]).filter(Boolean))].sort()}
+/* ===== 學校／學年篩選：上下聯動＋學校依區域分組 ===== */
+let _skipF='';
+const SCHOOL_REGION_ORDER=['士林區','內湖區','台北','新北','桃園','高雄','台南','彰化','出版社／大考','其他'];
+const SCHOOL_REGION={
+  '士林區':['士林國中','天母國中','百齡國中','蘭雅國中','陽明國中','華興國中','衛理國中'],
+  '內湖區':['內湖國中','明湖國中','麗山國中','東湖國中','東山國中'],
+  '台北':['三民國中','中山國中','中正國中','仁愛國中','介壽國中','北安國中','古亭國中','同德國中','大安國中','大直國中','弘道國中','慈文國中','新興國中','明德國中','石牌國中','達人國中','金華國中','幼華國中','民權國中','誠正國中'],
+  '新北':['丹鳳國中','崇林國中','板橋國中','永和國中','江翠國中','福和國中','碧華國中'],
+  '桃園':['內壢國中','桃園國中','平南國中','文昌國中'],
+  '高雄':['五福國中','大樹國中','大灣國中','明華國中','林園國中'],
+  '台南':['崇明國中','復興國中','民德國中'],
+  '彰化':['埤頭國中','溪湖國中','花壇國中'],
+  '出版社／大考':['南一','康軒','翰林','大滿貫','會考']
+};
+const _SCHOOL_TO_REGION=(()=>{const m={};Object.keys(SCHOOL_REGION).forEach(r=>SCHOOL_REGION[r].forEach(n=>m[n]=r));return m;})();
+function schoolRegion(name){return _SCHOOL_TO_REGION[name]||'其他';}
+function _linkedVals(skip,getter){
+  const prev=_skipF;_skipF=skip;
+  try{const set=new Set();DB.forEach(it=>{if(it.type==='passage'||!matches(it))return;const v=getter(it);if(v)set.add(v);});return set;}
+  finally{_skipF=prev;}
+}
+let _schoolSig='',_yearSig='';
+function refreshLinkedFilters(){
+  if(typeof fSchool==='undefined'||typeof fYear==='undefined'||!DB.length)return;
+  // 學校：只列出「符合其他所有篩選條件」的考卷所屬學校
+  const schools=_linkedVals('school',it=>it.school);
+  const cur=fSchool.value;
+  const sig=[...schools].sort().join('|')+'#'+cur;
+  if(sig!==_schoolSig){
+    const groups={};schools.forEach(n=>{(groups[schoolRegion(n)]=groups[schoolRegion(n)]||[]).push(n);});
+    let h='<option value="">全部</option>';
+    SCHOOL_REGION_ORDER.forEach(r=>{const arr=groups[r];if(!arr||!arr.length)return;
+      h+=`<optgroup label="${r}">`+arr.sort((x,y)=>x.localeCompare(y,'zh-Hant')).map(n=>`<option>${esc(n)}</option>`).join('')+'</optgroup>';});
+    fSchool.innerHTML=h;
+    if(cur&&schools.has(cur))fSchool.value=cur;else fSchool.value='';
+    _schoolSig=[...schools].sort().join('|')+'#'+fSchool.value;
+  }
+  // 學年：同樣只列出目前條件下有考卷的學年
+  const years=_linkedVals('year',it=>parseSylYear(it.year));
+  const yc=fYear.value,ysig=[...years].sort().join('|')+'#'+yc;
+  if(ysig!==_yearSig){
+    fillSelect(fYear,[...years].sort(),true);
+    _yearSig=[...years].sort().join('|')+'#'+fYear.value;
+  }
+}
 function uniqSchoolForLevel(level){
   const set=new Set();
   DB.forEach(it=>{
@@ -3988,7 +4033,7 @@ function buildFilters(){
   setOpts(fBook,_bkVals);setOpts(fUnit,getSylVals('unit'));setOpts(fSub,getSylVals('sub'));
   fillSelect(fKp,allKps());fillTypeFilter();
   fillSelect(fYear,[...new Set(DB.map(x=>parseSylYear(x.year)).filter(Boolean))].sort());
-  fillSelect(fSchool,uniqSchoolForLevel(fSchoolLevel?fSchoolLevel.value:''),true);fillChartFilter();}
+  refreshLinkedFilters();fillChartFilter();}
 const CHART_CATS=['無','表格','函數關係圖','運動圖','統計圖','電路圖','光學圖','波動圖','場線／等值線圖','微觀模型圖','實驗裝置圖','力學示意圖'];
 function fillChartFilter(){
   const present=new Set(DB.map(x=>(x.chart||'').trim()).filter(Boolean));
@@ -4070,6 +4115,7 @@ function examType(exam,school){
   if(exam.includes('會考'))return '會考';
   if(exam.includes('學測'))return '學測';
   if(exam.includes('分科測驗'))return '分科測驗';
+  if(exam.includes('學習成就評量'))return '模擬考';
   // exam 有值但無關鍵字 → 有學校名稱（school 欄位 或 exam 名稱含國中/高中）視為段考
   if(school||/國[中小]|高[中職]/.test(exam))return '段考';
   return '';}
@@ -4109,7 +4155,6 @@ function onFilterSchoolLevel(){
   const fields=FIELDS_BY_LEVEL[lvl];
   fField.innerHTML='<option value="">全部</option>'+fields.map(x=>`<option ${x===curField?'selected':''}>${x}</option>`).join('');
   if(!fields.includes(curField))fField.value='';
-  fillSelect(fSchool,uniqSchoolForLevel(lvl),true);
   onFilterExamType();onFilterField();}
 
 /* selectFiltered 統一用 matches()，見下方 script */
@@ -4700,9 +4745,9 @@ function matches(it){
   if(fKp.value&&!(it.kp||'').includes(fKp.value))return false;
   if(fType.value&&normType(it.type)!==fType.value)return false;
   if(fDiff.value&&effDiffLvl(it)!==fDiff.value)return false;
-  if(fYear.value&&(it._sylYear!==undefined?it._sylYear:parseSylYear(it.year))!==fYear.value)return false;
+  if(fYear.value&&_skipF!=='year'&&(it._sylYear!==undefined?it._sylYear:parseSylYear(it.year))!==fYear.value)return false;
   if(fSem.value&&(it._sylSem!==undefined?it._sylSem:parseSylSem(it.year))!==fSem.value)return false;
-  if(fSchool.value&&it.school!==fSchool.value)return false;
+  if(fSchool.value&&_skipF!=='school'&&it.school!==fSchool.value)return false;
   if(fExamType.value&&(it._examType!==undefined?it._examType:examType(it.exam,it.school))!==fExamType.value)return false;
   if(fRound.value&&(it._examRoundNum!==undefined?it._examRoundNum:examRoundNum(it.exam))!==fRound.value)return false;
   if(fGrade.value&&(it._grade!==undefined?it._grade:gradeFromExam(it.exam,it.book))!==fGrade.value)return false;
@@ -4760,7 +4805,7 @@ function toggleHideSol(checked){
 function syncPicksToAnalytics(){
   try{localStorage.setItem('analyticsPickedIds',JSON.stringify(Array.from(PICKS)));}catch(e){}
 }
-function render(opts){opts=opts||{};const list=document.getElementById('list');let shown=DB.filter(matches);
+function render(opts){opts=opts||{};const list=document.getElementById('list');refreshLinkedFilters();let shown=DB.filter(matches);
   // keep:true → 保留目前「顯示更多」展開的題數與捲動位置（用於編輯/勾選/標記後，不要跳回前 60 題）
   const _keep=opts.keep===true;const _anchorId=opts.anchorId||null;
   const _prevY=window.scrollY||window.pageYOffset||0;
