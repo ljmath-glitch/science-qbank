@@ -619,10 +619,15 @@ ${st('ZXQ', '茲茲題目', 'ZXQ', `<w:numPr><w:numId w:val="2"/></w:numPr><w:ta
   function xlHeader(spec) {
     const m = spec.meta || {};
     const head = m.xuliHead || `${spec.title || '自然'}${m.label ? '【' + m.label + '】' : ''}`;
+    // 「姓名／成績」固定在 6200／8200 twips（靠右）：標題太長（20pt 超過 5900 twips）時自動縮小標題字級，絕不把它們推到別的位置
+    const hw = visLen(xlText(head)) * 40 / 24;
+    const tsz = hw > 5900 ? Math.max(24, Math.floor(40 * 5900 / hw / 2) * 2) : 40;
+    const rpT = `<w:rPr><w:rFonts w:ascii="Broadway" w:hAnsi="Broadway" w:eastAsia="華康細圓體" w:cs="Times New Roman"/><w:sz w:val="${tsz}"/><w:szCs w:val="${tsz}"/><w:lang w:eastAsia="zh-TW"/></w:rPr>`;
     const rp = '<w:rPr><w:rFonts w:ascii="Broadway" w:hAnsi="Broadway" w:eastAsia="華康細圓體" w:cs="Times New Roman"/><w:sz w:val="40"/><w:szCs w:val="40"/><w:lang w:eastAsia="zh-TW"/></w:rPr>';
+    const runT = (t) => `<w:r>${rpT}<w:t xml:space="preserve">${xesc(t)}</w:t></w:r>`;
     const run = (t) => (t === '\t' ? `<w:r>${rp}<w:tab/></w:r>` : `<w:r>${rp}<w:t xml:space="preserve">${xesc(t)}</w:t></w:r>`);
-    const bdr = '<w:top w:val="thinThickMediumGap" w:sz="24" w:space="1" w:color="auto"/><w:left w:val="thinThickMediumGap" w:sz="24" w:space="4" w:color="auto"/><w:bottom w:val="thickThinMediumGap" w:sz="24" w:space="1" w:color="auto"/><w:right w:val="thickThinMediumGap" w:sz="24" w:space="4" w:color="auto"/>';
-    return `<w:p><w:pPr><w:pBdr>${bdr}</w:pBdr><w:tabs><w:tab w:val="left" w:pos="5600"/><w:tab w:val="left" w:pos="7938"/></w:tabs><w:spacing w:before="0" w:after="120" w:line="240" w:lineRule="auto"/><w:jc w:val="left"/><w:textAlignment w:val="center"/></w:pPr>${run(xlText(head))}${run('姓名：')}${run('\t')}${run('成績：')}</w:p>`;
+    const bdr = '<w:top w:val="thinThickMediumGap" w:sz="24" w:space="4" w:color="auto"/><w:left w:val="thinThickMediumGap" w:sz="24" w:space="4" w:color="auto"/><w:bottom w:val="thickThinMediumGap" w:sz="24" w:space="4" w:color="auto"/><w:right w:val="thickThinMediumGap" w:sz="24" w:space="4" w:color="auto"/>';
+    return `<w:p><w:pPr><w:pBdr>${bdr}</w:pBdr><w:tabs><w:tab w:val="left" w:pos="6200"/><w:tab w:val="left" w:pos="8200"/></w:tabs><w:spacing w:after="120" w:line="240" w:lineRule="auto"/><w:textAlignment w:val="center"/></w:pPr>${runT(xlText(head))}${run('\t')}${run('姓名：')}${run('\t')}${run('成績：')}</w:p>`;
   }
   // 圖片：照許力實際檔案，靠右浮動（文繞圖）；垂直位置依題幹行數估在選項旁邊。spec.xuliImg==='below' 則改放題目下方。
   function xlFloatPic(img, ctx, vOffEmu) {
