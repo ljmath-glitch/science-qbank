@@ -613,7 +613,7 @@ main .btn-even .btn{width:100%;min-width:0;white-space:nowrap;padding:0 4px;min-
       }
       return results;
     }
-    function cropDataUrl(canvas,box){const pad=10;const x=Math.max(0,Math.round(box.x/1000*canvas.width)-pad),y=Math.max(0,Math.round(box.y/1000*canvas.height)-pad);const right=Math.min(canvas.width,Math.round((box.x+box.w)/1000*canvas.width)+pad),bottom=Math.min(canvas.height,Math.round((box.y+box.h)/1000*canvas.height)+pad);if(right-x<30||bottom-y<30)return null;const out=document.createElement('canvas');out.width=right-x;out.height=bottom-y;out.getContext('2d').drawImage(canvas,x,y,right-x,bottom-y,0,0,right-x,bottom-y);return out.toDataURL('image/png')}
+    function cropDataUrl(canvas,box){const pad=10;const x=Math.max(0,Math.round(box.x/1000*canvas.width)-pad),y=Math.max(0,Math.round(box.y/1000*canvas.height)-pad);const right=Math.min(canvas.width,Math.round((box.x+box.w)/1000*canvas.width)+pad),bottom=Math.min(canvas.height,Math.round((box.y+box.h)/1000*canvas.height)+pad);if(right-x<30||bottom-y<30)return null;const out=document.createElement('canvas');out.width=right-x;out.height=bottom-y;out.getContext('2d').drawImage(canvas,x,y,right-x,bottom-y,0,0,right-x,bottom-y);return (window.FigTrim?FigTrim.apply(out):out).toDataURL('image/png')}
     function safeCropLabel(s){return String(s||'圖表').replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,'').slice(0,18)||'圖表'}
     async function askGeminiPage(imageData,pageNo,onlyTables){const scope=onlyTables?'只需要找「資料表格」（data table：欄列整齊排列、通常有格線或分隔線）。不用理會一般圖片、照片、示意圖、裝置圖、折線圖、圓餅圖等，那些已經用其他精準方式抽好了。':'找出所有需要獨立裁切的原始視覺素材：資料表格、折線圖、長條圖、圓餅圖、座標圖、實驗裝置圖、流程圖、結構圖、照片、標籤圖。';const instruction=`你是臺灣自然科考卷的「圖表裁切與題號對應」檢查員。以下是一整頁掃描考卷。${scope}\n嚴格排除：頁首校名、學校 Logo、出版商 Logo、頁碼、純文字題幹、題號、選項、答案欄、姓名欄、裝飾線。${onlyTables?'':'表格必須列入。'}\n每個素材要依頁內「如圖／如表」引用或相鄰題目，填最早引用的阿拉伯數字題號；若是題組共用（多題共用同一段閱讀文字或圖表），填題組第一題的題號，不要填最後一題。無法確定題號時 qno 必須是 null，不可猜。\n座標以頁面左上為原點，範圍 0 到 1000；x,y,w,h 必須完整包含圖／表、圖例、座標軸、單位及圖表標籤，但不要包含題幹、題號或選項。\n只回傳 JSON：{"assets":[{"qno":9或null,"kind":"表格|折線圖|裝置圖|流程圖|結構圖|照片|圖表","label":"簡短繁體中文描述","x":0,"y":0,"w":0,"h":0,"verdict":"pass|review","reason":"簡短原因"}]}。若本頁沒有符合項目，assets 是空陣列。這是第 ${pageNo} 頁。`;
       const comma=imageData.indexOf(','),mime=(imageData.slice(0,comma).match(/data:([^;]+)/)||[])[1]||'image/jpeg';const payload={contents:[{parts:[{text:instruction},{inline_data:{mime_type:mime,data:imageData.slice(comma+1)}}]}],generationConfig:{temperature:0,responseMimeType:'application/json',maxOutputTokens:2048,thinkingConfig:{thinkingBudget:0}}};let last='';
@@ -1092,7 +1092,7 @@ main .btn-even .btn{width:100%;min-width:0;white-space:nowrap;padding:0 4px;min-
       const qno=assign.qno,scope=assign.scope;
       const out=document.createElement('canvas');out.width=Math.round(rect.w);out.height=Math.round(rect.h);
       out.getContext('2d').drawImage(canvas,Math.round(rect.x),Math.round(rect.y),Math.round(rect.w),Math.round(rect.h),0,0,out.width,out.height);
-      const src=out.toDataURL('image/png');const label=fixing?'手動修正':'手動框選';
+      const src=(window.FigTrim?FigTrim.apply(out):out).toDataURL('image/png');const label=fixing?'手動修正':'手動框選';
       const item={src,page:pageNo,rect,renderScale:2,qno,scope,kind:label,label,verdict:qno===null?'review':'pass',reason:qno===null?'題號未填，請人工確認':(scope==='group'?'題組共用圖（貼到題組文章）':label),skip:false};
       item.filename=cropFileName(item);
       if(fixing){cropCandidates[pendingFixIndex]=item;pendingFixIndex=null;}
@@ -1206,7 +1206,7 @@ main .btn-even .btn{width:100%;min-width:0;white-space:nowrap;padding:0 4px;min-
       }
       return rects;
     }
-    function _cropRectPng(canvas,r){const pad=6;const x=Math.max(0,Math.round(r.x)-pad),y=Math.max(0,Math.round(r.y)-pad);const right=Math.min(canvas.width,Math.round(r.x+r.w)+pad),bottom=Math.min(canvas.height,Math.round(r.y+r.h)+pad);if(right-x<30||bottom-y<30)return null;const out=document.createElement('canvas');out.width=right-x;out.height=bottom-y;out.getContext('2d').drawImage(canvas,x,y,right-x,bottom-y,0,0,right-x,bottom-y);return out.toDataURL('image/png');}
+    function _cropRectPng(canvas,r){const pad=6;const x=Math.max(0,Math.round(r.x)-pad),y=Math.max(0,Math.round(r.y)-pad);const right=Math.min(canvas.width,Math.round(r.x+r.w)+pad),bottom=Math.min(canvas.height,Math.round(r.y+r.h)+pad);if(right-x<30||bottom-y<30)return null;const out=document.createElement('canvas');out.width=right-x;out.height=bottom-y;out.getContext('2d').drawImage(canvas,x,y,right-x,bottom-y,0,0,right-x,bottom-y);return (window.FigTrim?FigTrim.apply(out):out).toDataURL('image/png');}
     // 依版面位置，找最接近圖片上方/左上的題號（如 "12." "第12題"）
     function _qnoInText(str){const range=str.match(/第\s*(\d{1,3})\s*(?:[~～\-–]|至|到)\s*\d{1,3}\s*題/)||str.match(/第\s*(\d{1,3})\s*(?:、\d{1,3})+\s*題/);if(range)return Number(range[1]);const m=str.match(/(?:第\s*)?(\d{1,3})\s*(?:題|[\.、．)])/);return m?Number(m[1]):null}
     function _qnoForRect(r,textItems){let best=null,bestDist=1e9;for(const t of textItems){const n=_qnoInText(t.str);if(n===null||!(n>0&&n<=99))continue;if(t.y>r.y+r.h+10)continue;const above=t.y<=r.y+8;const dy=Math.abs(t.y-r.y),dx=Math.max(0,r.x-t.x);const dist=(above?dy:dy*2)+dx*0.3;if(dist<bestDist){bestDist=dist;best=n;}}return best;}
@@ -1782,6 +1782,7 @@ main .btn-even .btn{width:100%;min-width:0;white-space:nowrap;padding:0 4px;min-
   enrichConnCheck();
   </script>
   <script src="announce.js"></script>
+  <script src="fig-caption-trim.js"></script>
   <!-- ===== 全頁清稿修補編輯器（俊偉式） ===== -->
   <div id="pgEd" class="pg-ed" hidden>
     <div class="pg-top">

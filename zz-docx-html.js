@@ -106,7 +106,7 @@
     const root = parse(xml), abs = {}, nums = {};
     kids(root, 'abstractNum').forEach((a) => {
       const l = kid(a, 'lvl'), ind = kid(kid(l, 'pPr'), 'ind');
-      abs[wa(a, 'abstractNumId')] = { fmt: wa(kid(l, 'numFmt'), 'val'), text: wa(kid(l, 'lvlText'), 'val'), jc: wa(kid(l, 'lvlJc'), 'val'),
+      abs[wa(a, 'abstractNumId')] = { nsid: kid(a, 'nsid') ? wa(kid(a, 'nsid'), 'val') : '', fmt: wa(kid(l, 'numFmt'), 'val'), text: wa(kid(l, 'lvlText'), 'val'), jc: wa(kid(l, 'lvlJc'), 'val'),
         suff: kid(l, 'suff') ? wa(kid(l, 'suff'), 'val') : 'tab', left: ind ? +wa(ind, 'left') : 0, hang: ind ? +(wa(ind, 'hanging') || 0) : 0, r: rprOf(kid(l, 'rPr')) };
     });
     kids(root, 'num').forEach((n) => { nums[wa(n, 'numId')] = abs[wa(kid(n, 'abstractNumId'), 'val')]; });
@@ -229,9 +229,10 @@
       if (_bx) { const nm = _bx.getAttribute('w:name'); if (/^zzs_/.test(nm)) div.dataset.sid = nm.slice(4); else { const mm = /^zz([og])_(\d+)_(.*)$/.exec(nm); if (mm) { div.dataset[mm[1] === 'o' ? 'oid' : 'pid'] = mm[3]; div.dataset.seq = mm[2]; } } } }
     const markR = mergeR(baseR, P.mark);
     // 編號（大題「一、」、題號「N.(　　)」）
-    let lblHtml = null, left = P.left, hang = P.hang, numInline = null, lr0 = null;
+    let lblHtml = null, left = P.left, hang = P.hang, numInline = null, lr0 = null, noGap = false;
     if (P.numId && ctx.nums[P.numId]) {
       const nd = ctx.nums[P.numId], n = ctx.counters[P.numId] = (ctx.counters[P.numId] || 0) + 1;
+      noGap = nd.nsid === '5A5A0A01';   // 許力專用：題號右緣＝首行起點，括號緊接在題號後面
       const num = nd.fmt === 'taiwaneseCountingThousand' ? cnNum(n) : String(n), txt = nd.text.replace('%1', num);
       const lr = mergeR(baseR, nd.r), sp = document.createElement('span'); sp.style.cssText = rStyle(lr); sp.textContent = txt; lr0 = lr;
       if (nd.jc === 'right') { lblHtml = sp; if (P.left === 0 && nd.left) left = nd.left; if (!P.hang && nd.hang) hang = nd.hang; }
@@ -264,7 +265,7 @@
       // 標籤右緣＝首行起點（left - hanging），從欄左緣算起；定位基準是本段落的 padding box，往左回推
       lblHtml.className = 'zlbl'; lblHtml.style.left = (-(mlpx + bl)) + 'px'; lblHtml.style.width = (tw(left) - tw(hang)) + 'px';
       div.appendChild(lblHtml);
-      if (hang) { const sp = document.createElement('span'); sp.style.cssText = `display:inline-block;width:${tw(hang)}px;`; div.appendChild(sp); }
+      if (hang && !noGap) { const sp = document.createElement('span'); sp.style.cssText = `display:inline-block;width:${tw(hang)}px;`; div.appendChild(sp); }
       // 題號標籤（12pt Times New Roman＋華康空格）在 Word 裡會撐高第一行；預覽的標籤是絕對定位、不佔行高。內文小於標籤字級（黃金／課前考 8、10pt）時，每題第一行會比 Word 矮 2～3pt，補一個同字級的隱形字撐出來
       { const st = document.createElement('span'); st.style.cssText = rStyle(lr0); st.textContent = '\u200b'; div.appendChild(st); }
     }
