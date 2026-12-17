@@ -186,7 +186,7 @@
       if (kid(bp, 'spAutoFit')) div.dataset.autofit = '1';
       t.style.cssText = `left:0;top:0;width:${w}px;${kid(bp, 'spAutoFit') ? '' : 'height:' + h + 'px'};padding:${ins('tIns')}px ${ins('rIns')}px ${ins('bIns')}px ${ins('lIns')}px;justify-content:${anchor === 'b' ? 'flex-end' : anchor === 't' ? 'flex-start' : 'center'};`;
       const ctx2 = Object.assign({}, ctx, { colW: w - ins('lIns') - ins('rIns') });
-      [...tb.children].forEach((c) => { if (c.localName === 'p') t.appendChild(paraEl(c, ctx2)); });
+      [...tb.children].forEach((c) => { if (c.localName === 'p') t.appendChild(paraEl(c, ctx2)); else if (c.localName === 'tbl') t.appendChild(tableEl(c, ctx2)); });
       div.appendChild(t);
     }
     return { el: div, w, h };
@@ -202,6 +202,7 @@
     } else if (/wordprocessingShape/.test(uri)) {
       const r = shapeEl(kid(gd, 'wsp'), ctx, false);
       el = document.createElement('span'); el.className = 'zzinl'; el.style.cssText = `width:${w}px;`;
+      { const dp = kid(box, 'docPr'), nm = dp && dp.getAttribute('name') || ''; if (/^zztbl:/.test(nm)) { el.dataset.zztbl = nm.slice(6); el.classList.add('zztbl'); if (anc && kid(anc, 'wrapSquare')) { const pvv = kid(anc, 'positionV'), yy = pvv && kid(pvv, 'posOffset') ? +kid(pvv, 'posOffset').textContent * PX_EMU : 0; el.style.cssText += `;float:right;margin:${Math.max(0, yy)}px 0 4px 12px;`; } } }
       r.el.style.position = 'relative'; r.el.style.left = '0'; r.el.style.top = '0'; r.el.style.display = 'block';
       el.appendChild(r.el);
     } else {
@@ -210,7 +211,7 @@
       { const dp = kid(box, 'docPr'), nm = dp && dp.getAttribute('name') || ''; if (/^zzimg:/.test(nm)) { el.dataset.zzimg = nm.slice(6); el.dataset.w0 = w; } }
       if (m) el.src = m;
     }
-    if (inl) return { el, anchored: false };
+    if (inl || (el.classList && el.classList.contains('zztbl'))) return { el, anchored: false };
     // 文繞圖（wrapSquare，靠右）：用 CSS float 讓文字（含後面的段落）繞過圖片，跟 Word 一樣不會蓋到字
     if (kid(anc, 'wrapSquare') && el.tagName === 'IMG') {
       const pvv = kid(anc, 'positionV'), yy = pvv && kid(pvv, 'posOffset') ? +kid(pvv, 'posOffset').textContent * PX_EMU : 0;
@@ -342,7 +343,7 @@
     const grid = kids(kid(tbl, 'tblGrid'), 'gridCol').map((g) => +wa(g, 'w'));
     const tp = kid(tbl, 'tblPr'), tbd = kid(tp, 'tblBorders'), cm = kid(tp, 'tblCellMar');
     const bd = (n) => { const e = kid(tbd, n); if (!e || wa(e, 'val') === 'nil') return null; return `${+wa(e, 'sz') / 8 * PX_PT}px solid ${hex(wa(e, 'color'))}`; };
-    const B = { top: bd('top'), bottom: bd('bottom'), insideH: bd('insideH'), insideV: bd('insideV') };
+    const B = { top: bd('top'), bottom: bd('bottom'), left: bd('left'), right: bd('right'), insideH: bd('insideH'), insideV: bd('insideV') };
     const mar = (n, d) => (cm && kid(cm, n) ? +wa(kid(cm, n), 'w') : d);
     const rows = kids(tbl, 'tr'), t = document.createElement('table');
     t.style.cssText = `width:${tw(grid.reduce((a, b) => a + b, 0))}px;`;
@@ -364,6 +365,7 @@
         if (ri === 0 && B.top) st += `border-top:${B.top};`; if (ri + c.rs >= rows.length && B.bottom) st += `border-bottom:${B.bottom};`;
         if (ri + c.rs < rows.length && B.insideH) st += `border-bottom:${B.insideH};`;
         if (c.ci > 0 && B.insideV) st += `border-left:${B.insideV};`;
+        if (c.ci === 0 && B.left) st += `border-left:${B.left};`; if (c.ci + c.span >= grid.length && B.right) st += `border-right:${B.right};`;
         td.style.cssText = st;
         const cw = grid.slice(c.ci, c.ci + c.span).reduce((a, b) => a + b, 0);
         const cctx = Object.assign({}, ctx, { colW: tw(cw - m('left', 108) - m('right', 108)) });

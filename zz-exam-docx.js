@@ -442,6 +442,42 @@
     const n = ++BM_SEQ, name = (pfx || 'zzq_') + String(id).replace(/[^A-Za-z0-9_]/g, '').slice(0, pfx && pfx !== 'zzs_' ? 28 : 34);
     return `<w:bookmarkStart w:id="${n}" w:name="${name}"/>${runs}<w:bookmarkEnd w:id="${n}"/>`;
   };
+  // ---- 表格：題庫存「每格文字」，輸出成放在文字方塊（wps）裡的真 Word 表格，Word 裡可拖移、可改格子 ----
+  // tb = {id, rows:[[文字…]…], colW:[twips…], rowH?: twips}；float＝靠右浮動、文繞表；below＝獨立一段、方塊在下方不繞排
+  function tblNorm(tb) {
+    const rows = (tb && tb.rows || []).map((r) => (r || []).map((c) => String(c == null ? '' : c)));
+    const nc = Math.max(1, ...rows.map((r) => r.length));
+    rows.forEach((r) => { while (r.length < nc) r.push(''); });
+    const colW = Array.from({ length: nc }, (_, i) => Math.max(500, Math.round(+((tb.colW || [])[i]) || 1400)));
+    return { rows, colW, rowH: Math.max(300, Math.round(+tb.rowH || 440)) };
+  }
+  const tblWidthTw = (t) => t.colW.reduce((a, b) => a + b, 0);
+  const tblHeightTw = (t) => t.rows.length * t.rowH + 60;
+  function tblXml(t, fmt) {
+    const bd = (n) => `<w:${n} w:val="single" w:sz="4" w:space="0" w:color="000000"/>`;
+    const grid = t.colW.map((w) => `<w:gridCol w:w="${w}"/>`).join('');
+    const rows = t.rows.map((r) => `<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="${t.rowH}" w:hRule="atLeast"/></w:trPr>${r.map((c, i) => {
+      const parts = String(c).split(/\r?\n/);
+      const runs = parts.map((ln, k) => (k ? '<w:r><w:br/></w:r>' : '') + fmt(ln)).join('');
+      return `<w:tc><w:tcPr><w:tcW w:w="${t.colW[i]}" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:snapToGrid w:val="0"/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>${runs}</w:p></w:tc>`;
+    }).join('')}</w:tr>`).join('');
+    return `<w:tbl><w:tblPr><w:tblW w:w="${tblWidthTw(t)}" w:type="dxa"/><w:tblBorders>${bd('top')}${bd('left')}${bd('bottom')}${bd('right')}${bd('insideH')}${bd('insideV')}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="60" w:type="dxa"/><w:right w:w="60" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid}</w:tblGrid>${rows}</w:tbl>`
+      + '<w:p><w:pPr><w:snapToGrid w:val="0"/><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr></w:p>';
+  }
+  function tableBox(tb, ctx, o) {
+    o = o || {};
+    const t = tblNorm(tb), id = ID++, cx = tblWidthTw(t) * 635, cy = tblHeightTw(t) * 635;
+    const textW = Math.round((ctx.pg.w - ctx.pg.margin.left - ctx.pg.margin.right) * 360000);
+    const float = o.mode === 'float';
+    const hOff = float ? Math.max(0, textW - cx) : Math.max(0, Math.min(textW - cx, Math.round((o.indTw || 0) * 635)));
+    const wrap = float ? '<wp:wrapSquare wrapText="left"/>' : '<wp:wrapTopAndBottom/>';
+    const nm = 'zztbl:' + String(tb.tag || tb.id || id).replace(/[^A-Za-z0-9_#:-]/g, '');
+    return `<w:r><w:drawing><wp:anchor distT="0" distB="${float ? 0 : 60}" distL="${float ? 114300 : 0}" distR="0" simplePos="0" relativeHeight="${251659000 + id}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="0"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:posOffset>${hOff}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>${Math.round(o.vOff || 0)}</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/>${wrap}<wp:docPr id="${id}" name="${nm}"/><wp:cNvGraphicFramePr/>`
+      + '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp><wps:cNvSpPr txBox="1"/>'
+      + `<wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></wps:spPr>`
+      + `<wps:txbx><w:txbxContent>${tblXml(t, o.fmt || ((x) => R(x, qfont({ s: 11 }))))}</w:txbxContent></wps:txbx>`
+      + '<wps:bodyPr rot="0" vert="horz" wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="t" anchorCtr="0"><a:spAutoFit/></wps:bodyPr></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>';
+  }
   function choiceQuestion(it, ctx) {
     const lay = it.options && it.options.length >= 2 ? optionLines(it.options, ctx.textW, it.layout && it.layout.optionMode) : { cols: 0, lines: [] };
     let runs = RT(it.stem, qfont());
@@ -459,6 +495,7 @@
     });
     // 同一題的圖排在同一行、置中（放不下 Word 會自動換行）
     if ((it.imgs || []).length) x += P((it.imgs || []).map((img) => picRun(img, ctx)).join(R('　')), { jc: (it.imgs[0].align || 'center'), indTw: { l: Q_LEFT }, sa: 3, kn: !!it.src });
+    (it.tables || []).forEach((tb) => { x += P(tableBox(tb, ctx, { mode: 'below', indTw: Q_LEFT }), { indTw: { l: Q_LEFT }, sb: 0, sa: 0, kn: false }); });
     if (it.src) x += srcLine(it.src);
     if (ctx.teacher && it.sol && ctx.showSol) x += solutionNote(it.sol, it.id);
     return x;
@@ -468,6 +505,7 @@
     const stem = String(it.stem).replace(/[＿_]{2,}/g, '【　　　　】');
     let x = P([bmWrap(it.id, R(it.no + '.', qfont({ font: ['Times New Roman', JF.reg], s: 12 })) + R('\t', qfont()) + RT(stem, qfont()))], { indTw: { l: Q_LEFT, h: Q_LEFT - 60 }, tabs: [{ tw: Q_LEFT }], sb: 3.6, sa: 3.6, kl: true, kn: true });
     if ((it.imgs || []).length) x += P((it.imgs || []).map((img) => picRun(img, ctx)).join(R('　')), { jc: (it.imgs[0].align || 'center'), indTw: { l: Q_LEFT }, sa: 3, kn: true });
+    (it.tables || []).forEach((tb) => { x += P(tableBox(tb, ctx, { mode: 'below', indTw: Q_LEFT }), { indTw: { l: Q_LEFT }, sb: 0, sa: 0 }); });
     if (it.src) x += srcLine(it.src, { kn: true });
     if (ctx.teacher && it.ans) x += P([R('答：', qfont({ c: ANS, b: true, vanish: true })), RT(it.ans, qfont({ c: ANS, vanish: true }))], { indTw: { l: Q_LEFT }, sa: 3 });
     if (ctx.teacher && it.sol && ctx.showSol) x += solutionNote(it.sol, it.id);
@@ -676,7 +714,15 @@ ${st('ZXQ', '茲茲題目', 'ZXQ', `<w:numPr><w:numId w:val="2"/></w:numPr><w:ta
         if (it.passage) body += xlPassage(it.passage, ctx, below);
         const plan = below ? null : xlPlanFloat(it);
         const flo = !!plan;
-        const floats = flo ? xlFloatPic(it.imgs[0], ctx, plan.vOff) : '';
+        let floats = flo ? xlFloatPic(it.imgs[0], ctx, plan.vOff) : '';
+        // 表格：沒有浮動圖、只有一個窄表格時靠右浮動（文繞表）；其餘獨立一段放在題目下方
+        const tbs = it.tables || [], cellFmt = (x) => xlRun(xlText(x), { s: 11 });
+        let tbFloat = null;
+        if (tbs.length === 1 && !flo && !below && !(it.imgs || []).length) {
+          const t0 = tblNorm(tbs[0]);
+          if (tblWidthTw(t0) <= 4300) tbFloat = tbs[0];
+        }
+        if (tbFloat) floats += tableBox(tbFloat, ctx, { mode: 'float', vOff: 0, fmt: cellFmt });
         if (it.kind === 'open') {
           const stem = String(it.stem).replace(/[＿_]{2,}/g, '【　　　　】');
           body += xlPara(bmWrap(it.id, floats + [xlRun(it.no + '.'), R('\t', xlF()), xlRun(xlText(stem))].join('')), { ind: { l: XL.left, h: XL.left } });
@@ -688,6 +734,7 @@ ${st('ZXQ', '茲茲題目', 'ZXQ', `<w:numPr><w:numId w:val="2"/></w:numPr><w:ta
           expect = it.no + 1;
         }
         if (!flo) (it.imgs || []).forEach((img) => { body += xlPara(picRun(img, ctx), { jc: 'left', ind: { l: XL.left }, sa: 80 }); });
+        tbs.forEach((tb) => { if (tb !== tbFloat) body += xlPara(tableBox(tb, ctx, { mode: 'below', indTw: XL.left, fmt: cellFmt }), { jc: 'left', ind: { l: XL.left }, sb: 0, sa: 0 }); });
         body += xlPara('', { sb: 40, sa: 60, ind: { l: 0 } });   // 每題之間空一行（許力檔案的做法）
       }
     }
@@ -785,5 +832,5 @@ ${st('ZXQ', '茲茲題目', 'ZXQ', `<w:numPr><w:numId w:val="2"/></w:numPr><w:ta
     return zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression: 'DEFLATE' });
   }
 
-  window.ZZExam = { buildDocx, buildParts, optionLines, visLen, fixGlyph, STYLES, xlText };
+  window.ZZExam = { BUILD: '20261217f', buildDocx, buildParts, optionLines, visLen, fixGlyph, STYLES, xlText };
 })();
