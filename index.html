@@ -11231,6 +11231,7 @@ async function _pvRenderWord0(){
   host.innerHTML='<div class="pv-word-msg">正在依 Word 版面排版…</div>';
   try{
     const docs=await _zzPreviewDocs();if(my!==_pvWordToken)return;
+    if(paperZZStyle()==='xuli'&&docs[0]&&docs[0].parts&&docs[0].parts.kind!=='xuli'){host.innerHTML='<div class="pv-word-msg">目前載入的 Word 排版程式還是舊版，沒有許力專用格式。<br><small>請按 Ctrl+Shift+R（Mac：Cmd+Shift+R）強制重新整理頁面。</small></div>';return;}
     const pages=_zzRenderDocs(docs);
     host.innerHTML='';pages.forEach(o=>host.appendChild(o.el));
     _pvMarkEditable(host);
@@ -12054,8 +12055,8 @@ async function downloadWordDoc(){
   <script src="paper-layouts.js"></script>
   <script src="paper-metadata.js"></script>
   <script src="paper-output.js"></script>
-  <script src="zz-exam-docx.js"></script>
-  <script src="zz-docx-html.js"></script>
+  <script src="zz-exam-docx.js?v=20261217b"></script>
+  <script src="zz-docx-html.js?v=20261217b"></script>
   <script src="mt-embed-client.js"></script>
   <script src="announce.js"></script>
   <script src="patchnotes.js" defer></script>
