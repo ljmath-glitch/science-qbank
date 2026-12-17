@@ -687,11 +687,11 @@ ${st('ZXQ', '茲茲題目', 'ZXQ', `<w:numPr><w:numId w:val="2"/></w:numPr><w:ta
           body += xlPara(runs, { num: curNum, ind: { l: XL.left, h: XL.hang } });
           expect = it.no + 1;
         }
-        if (!flo) (it.imgs || []).forEach((img) => { body += xlPara(picRun(img, ctx), { jc: 'left', ind: { l: XL.left } }); });
-        body += xlPara('', { sb: 0, sa: 0, ind: { l: 0 } });   // 每題之間空一行（許力檔案的做法）
+        if (!flo) (it.imgs || []).forEach((img) => { body += xlPara(picRun(img, ctx), { jc: 'left', ind: { l: XL.left }, sa: 80 }); });
+        body += xlPara('', { sb: 40, sa: 60, ind: { l: 0 } });   // 每題之間空一行（許力檔案的做法）
       }
     }
-    body += `<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="${XL.margin}" w:right="${XL.margin}" w:bottom="${XL.margin}" w:left="${XL.margin}" w:header="720" w:footer="720" w:gutter="0"/><w:docGrid w:linePitch="272"/></w:sectPr>`;
+    body += `<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="${XL.margin}" w:right="${XL.margin}" w:bottom="${XL.margin}" w:left="${XL.margin}" w:header="720" w:footer="720" w:gutter="0"/><w:docGrid w:linePitch="360"/></w:sectPr>`;
     return { spec, kind: 'xuli', pg, layout: ACTIVE_LAYOUT, W, colW: W, cols: 1, body, headers: {}, media, stylesXml: xlStyles(), numberingXml: xlNumbering(), settingsXml: xlSettings(), NS, theme: STYLES.simple };
   }
 
