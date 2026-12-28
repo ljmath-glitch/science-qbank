@@ -6248,6 +6248,7 @@ function wzToExport(){
 }
 function wzDoExport(){
   // 獨立精靈頁要在本頁接著開啟考卷預覽；只有點右上角離開才回題庫管理。
+  window._wzFromExport=true;   // 輸出前把關若被取消，要回到這裡的選題頁（見 _wzGateBack）
   if(WZ_EMBEDDED){document.getElementById('composer').hidden=true;document.body.style.overflow='';}
   else wzClose();
   if(typeof openPaperDlg==='function')openPaperDlg();
@@ -6412,6 +6413,23 @@ function _unsafeWhy(it){
 function _paperUnsafeItems(){
   const out=[];pickedItems().forEach(it=>{const w=_unsafeWhy(it);if(w)out.push({it,why:w});});return out;
 }
+// 輸出前把關按「取消，回去檢查」：回到組卷精靈的「已選題目」頁（保留已選題與範圍），並列出要處理的題目；
+// 不是從精靈進來的（例如題庫管理直接匯出）就維持原地。
+function _wzGateBack(bad){
+  if(!window._wzFromExport)return;
+  window._wzFromExport=false;
+  const cp=document.getElementById('composer');if(!cp||typeof wzSetStep!=='function')return;
+  cp.hidden=false;document.body.style.overflow='hidden';
+  try{WZ_TAB='pick';wzSetStep(2);wzSetTab('pick');}catch(e){console.warn('回選題頁失敗',e);}
+  const list=document.getElementById('wzList');if(!list||!list.parentNode)return;
+  let note=document.getElementById('wzGateNote');
+  if(!bad||!bad.length){if(note)note.remove();return;}
+  if(!note){note=document.createElement('div');note.id='wzGateNote';note.style.cssText='margin:0 0 10px;padding:10px 12px;border:1px solid #e9b8b8;background:#fff4f4;border-radius:10px;font-size:13px;line-height:1.7;color:#514c46';list.parentNode.insertBefore(note,list);}
+  const byExam={};bad.forEach(b=>{const k=b.it.exam||'（未命名考卷）';(byExam[k]=byExam[k]||[]).push(b);});
+  note.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px"><b style="color:#850103">⚠ 這 '+bad.length+' 題還沒確認，請修改或取消勾選</b><span style="cursor:pointer;color:#9a8f83" onclick="this.closest(\'#wzGateNote\').remove()">✕</span></div>'
+    +Object.entries(byExam).map(([ex,arr])=>'<div><b>'+esc(ex)+'</b>：第 '+arr.slice(0,12).map(b=>esc(String(b.it.no||'?'))+'題（'+esc(b.why)+'）').join('、')+(arr.length>12?' …':'')+'</div>').join('')
+    +'<div style="color:#9a8f83;margin-top:4px">點題目右邊「編輯」修改；改好後按下一步，若仍被擋，可在提示視窗按「這些題我已確認無誤」。</div>';
+}
 function _paperGate(go){
   const bad=_paperUnsafeItems(),sig=[...PICKS].sort().join(',');
   if(!bad.length||_paperGateAckSig===sig){go();return;}
@@ -6426,10 +6444,21 @@ function _paperGate(go){
     <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:14px 20px 18px">
       <button type="button" class="btn" id="pgCancel">取消，回去檢查</button>
       <button type="button" class="btn" id="pgKeep">仍要輸出</button>
+      <button type="button" class="btn" id="pgVerify" title="這些題我已經看過、確定沒問題：標成「已確認」，之後不會再被擋">這些題我已確認無誤</button>
       <button type="button" class="btn primary" id="pgDrop">移除這 ${bad.length} 題後繼續</button></div>`;
   const done=()=>{try{dlg.close();}catch(_){}};
-  dlg.querySelector('#pgCancel').onclick=done;
-  dlg.querySelector('#pgKeep').onclick=()=>{_paperGateAckSig=[...PICKS].sort().join(',');done();go();};
+  dlg.querySelector('#pgCancel').onclick=()=>{done();_wzGateBack(bad);};
+  dlg.querySelector('#pgKeep').onclick=()=>{window._wzFromExport=false;_paperGateAckSig=[...PICKS].sort().join(',');done();go();};
+  dlg.querySelector('#pgVerify').onclick=async()=>{
+    const btn=dlg.querySelector('#pgVerify');btn.disabled=true;btn.textContent='標記中…';
+    const r=await verifyExamQuestions(bad.map(b=>b.it));
+    try{render({keep:true});updateBell();}catch(_){}
+    done();
+    if(r.fail){alert('有 '+r.fail+' 題標記失敗（已成功 '+r.ok+' 題），請稍後再試。');_wzGateBack(bad);return;}
+    window._wzFromExport=false;_paperGateAckSig='';
+    if(!_paperUnsafeItems().length){go();return;}
+    _paperGate(go);   // 還有題目被擋（例如缺答案）時，再列一次
+  };
   dlg.querySelector('#pgDrop').onclick=()=>{
     // 題組整組一起移除，避免只剩半組或孤立的題組文章
     bad.forEach(b=>{const g=b.it.groupId;(g?DB.filter(x=>x.groupId===g):[b.it]).forEach(x=>PICKS.delete(x.id));});
@@ -6440,7 +6469,8 @@ function _paperGate(go){
     try{render({keep:true});}catch(_){}
     if(typeof wzUpdateFoot==='function'){try{wzUpdateFoot();}catch(_){}}
     done();
-    if(!PICKS.size){alert('移除後已沒有題目，請重新選題。');return;}
+    if(!PICKS.size){alert('移除後已沒有題目，請重新選題。');_wzGateBack([]);return;}
+    window._wzFromExport=false;
     _paperGateAckSig=[...PICKS].sort().join(',');go();
   };
   dlg.showModal();
