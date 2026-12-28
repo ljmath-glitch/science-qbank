@@ -2188,13 +2188,17 @@ async function load(){
       if(typeof count!=='number'||count<0)throw new Error('無法取得題目總數');
       const pages=Math.max(1,Math.ceil(count/pageSize));
       const results=await Promise.all(
-        Array.from({length:pages},(_,p)=>sb.from('questions').select('*').range(p*pageSize,p*pageSize+pageSize-1))
+        Array.from({length:pages},(_,p)=>sb.from('questions').select('*').order('id',{ascending:true}).range(p*pageSize,p*pageSize+pageSize-1))   // 固定排序：不排序的分頁在別人同時儲存時會漏列／重複列
       );
       for(const {data:qs,error} of results){
         if(error)throw error;
         if(qs&&qs.length)allQs=allQs.concat(qs);
       }
       if(count>0&&allQs.length===0)throw new Error('載入結果為空（暫時性網路問題）');
+      // 筆數核對：不重複的列數少於總數代表有列漏載（題組文章或題目會憑空消失），退避後重抓；最後一輪仍不足就照現有的用並提醒。
+      const uniq=new Set(allQs.map(r=>r.id)).size;
+      if(uniq<count&&attempt<2)throw new Error('載入筆數不符（'+uniq+'/'+count+'）');
+      if(uniq<count)console.warn('題庫載入筆數仍不足：'+uniq+'/'+count);
       break; // 成功
     }catch(e){
       console.warn('題庫載入第 '+(attempt+1)+' 次失敗：',e);
@@ -2203,7 +2207,7 @@ async function load(){
       try{
         allQs=[];let from=0;
         while(true){
-          const {data:qs,error}=await sb.from('questions').select('*').range(from,from+pageSize-1);
+          const {data:qs,error}=await sb.from('questions').select('*').order('id',{ascending:true}).range(from,from+pageSize-1);
           if(error)throw error;
           if(qs&&qs.length)allQs=allQs.concat(qs);
           if(!qs||qs.length<pageSize)break;
