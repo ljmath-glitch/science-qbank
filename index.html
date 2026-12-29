@@ -6039,7 +6039,7 @@ function _wzQaPasses(it){return !it.flag&&qaGateFor(it).severity==='pass';}
 function _wzAutoQaEligible(it){return !_wzQaPassOnly()||_wzQaPasses(it);}
 function _wzAutoQaEligibleGroup(members){return !_wzQaPassOnly()||members.filter(it=>it.type!=='passage').every(_wzQaPasses);}
 // 目前篩選條件下的題目（forSelect=true 時忽略「已選分頁」限制，供全選用）
-function _wzFilteredItems(forSelect){
+function _wzFilteredItems(forSelect,ignoreQa){
   const ft=document.getElementById('wzfType').value,fd=document.getElementById('wzfDiff').value,fs=(document.getElementById('wzfSearch').value||'').trim();
   const showingPicks=!forSelect&&WZ_TAB==='pick';
   let items=showingPicks?DB.filter(it=>it&&it.type!=='passage'&&PICKS.has(it.id)):_wzPool().filter(wzInScope);
@@ -6047,10 +6047,24 @@ function _wzFilteredItems(forSelect){
   if(ft)items=items.filter(it=>it.type===ft);
   if(WZ_FMT.size)items=items.filter(it=>WZ_FMT.has(_wzFormat(it)));
   if(fd)items=items.filter(it=>(effDiffLvl(it)||'未評分')===fd);
-  if(_wzQaPassOnly())items=items.filter(_wzQaPasses);
+  if(_wzQaPassOnly()&&!ignoreQa)items=items.filter(_wzQaPasses);
   if(fs)items=items.filter(it=>stripRichMarks((it.q||'')+(it.summary||'')+(it.sol||'')).includes(fs));
   return items;
 }
+// 「只選沒問題的題」濾掉的題要講出來，否則看起來像題目不見了。
+function _wzHiddenBanner(){
+  if(!_wzQaPassOnly())return '';
+  const hidden=_wzFilteredItems(false,true).filter(it=>!_wzQaPasses(it));
+  if(!hidden.length)return '';
+  const why=it=>{if(it.flag)return '已標記待確認';const f=qaGateFor(it).flags[0];return f?f[2]:'';};
+  const line=it=>`<li>${esc(it.exam||it.unit||'')}${it.no?`・第 ${esc(it.no)} 題`:''}：${esc(why(it))}</li>`;
+  return `<details class="wz-hiddenbanner" style="margin:0 0 8px;padding:8px 12px;border:1px solid #e8b84b;border-radius:8px;background:#fff7e0;font-size:13px">`
+    +`<summary style="cursor:pointer">⚠ 有 <b>${hidden.length}</b> 題有問題，目前被「只選沒問題的題」隱藏（點此看原因）</summary>`
+    +`<ul style="margin:6px 0;padding-left:20px;max-height:160px;overflow:auto">${hidden.slice(0,50).map(line).join('')}</ul>`
+    +(hidden.length>50?`<div style="color:#9a8f83">僅列前 50 題</div>`:'')
+    +`<button type="button" class="btn" onclick="wzShowHidden()">顯示這些題</button></details>`;
+}
+function wzShowHidden(){const el=document.getElementById('wzfQaPass');if(el)el.checked=false;wzRenderList();}
 function wzRenderList(){
   let items=_wzFilteredItems(false);
   const poolAll=_wzPool().filter(wzInScope);
@@ -6078,7 +6092,7 @@ function wzRenderList(){
   const list=document.getElementById('wzList');
   if(window._wzMathObserver){window._wzMathObserver.disconnect();window._wzMathObserver=null;}
   clearTimeout(window._wzMathRenderTimer);
-  list.innerHTML=banner+(html||`<div style="padding:20px;text-align:center;color:#9a8f83">${WZ_TAB==='pick'?'尚未選題':'此條件下沒有題目'}</div>`);
+  list.innerHTML=banner+_wzHiddenBanner()+(html||`<div style="padding:20px;text-align:center;color:#9a8f83">${WZ_TAB==='pick'?'尚未選題':'此條件下沒有題目'}</div>`);
   if(items.length>400)list.innerHTML+='<div style="padding:10px;text-align:center;color:#9a8f83;font-size:12px">（超過 400 題，僅顯示前 400；請縮小範圍或點右側單元逐一挑）</div>';
   // 只渲染捲到畫面裡的題目摘要。以前一次跑 400 題 KaTeX，切到設定／輸出時仍會卡住。
   // 完整題目仍在點開時即時渲染，因此不會犧牲公式正確性。
