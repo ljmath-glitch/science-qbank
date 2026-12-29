@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>考卷編輯器（試作）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="zz-exam-docx.js?v=20261217j"></script>
+<style>
+:root{--ac:#850103;--bg:#e9e6e1;--ink:#222;--mut:#888;--line:#d8d3cc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"華康細圓體","Times New Roman","PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif}
+#bar{position:sticky;top:0;z-index:20;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:#fff;border-bottom:1px solid var(--line);font-size:13px}
+#bar b{color:var(--ac);font-size:14px}
+#bar button{font:inherit;padding:6px 12px;border:1px solid #cfc9c0;border-radius:8px;background:#fff;cursor:pointer}
+#bar button:hover{border-color:var(--ac);color:var(--ac)}
+#bar button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+#bar .sp{flex:1}
+#bar .hint{color:var(--mut);font-size:12px}
+#stat{color:var(--mut);font-size:12px}
+#wrap{display:flex;justify-content:center;padding:24px 12px 80px}
+#sheet{position:relative;width:794px;min-height:1123px;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.18);padding:57px;font-size:16px;line-height:1.35}
+.pgline{position:absolute;left:0;right:0;height:0;border-top:2px dashed #c9c3ba;pointer-events:none}
+.pgline span{position:absolute;right:-92px;top:-9px;font-size:11px;color:var(--mut);background:var(--bg);padding:0 4px;white-space:nowrap}
+#head{border:3px double #111;padding:6px 10px;font-size:20px;margin-bottom:10px;display:flex;gap:10px;align-items:center}
+#head .t{flex:1;outline:none;min-width:0}
+#head .r{white-space:nowrap}
+.sec{margin:14px 0 6px;font-weight:bold;font-size:16px;color:var(--ac)}
+.q,.pass{position:relative;margin:0 0 14px;padding-left:0;border-radius:3px}
+.q:hover{background:rgba(133,1,3,.025)}
+.q.drop{box-shadow:0 -3px 0 var(--ac)}
+.q.dragging{opacity:.4}
+.gut{position:absolute;left:-46px;top:0;width:40px;display:flex;flex-direction:column;gap:2px;align-items:center;opacity:0;transition:opacity .12s}
+.q:hover .gut,.q:focus-within .gut,.pass:hover .gut{opacity:1}
+.gut button{width:22px;height:22px;padding:0;border:1px solid #d8d3cc;background:#fff;border-radius:6px;font-size:12px;cursor:pointer;color:#777;line-height:1}
+.gut button:hover{color:var(--ac);border-color:var(--ac)}
+.gut .drag{cursor:grab;font-size:13px}
+.qrow{display:flex;align-items:flex-start}
+.no{flex:0 0 auto;width:44px;text-align:right;white-space:nowrap;padding-right:0}
+.br{flex:0 0 auto;display:inline-flex;align-items:center}
+.br input{width:34px;border:0;border-bottom:1px dotted #bbb;background:transparent;text-align:center;font:inherit;color:#b00;padding:0;outline:none}
+.br input:focus{border-bottom-color:var(--ac)}
+.body{flex:1;min-width:0}
+.stem,.opt,.ptxt,.tc{outline:none;min-height:1.35em;white-space:pre-wrap;overflow-wrap:anywhere}
+.stem:focus,.opt:focus,.ptxt:focus,.tc:focus{background:rgba(133,1,3,.05);border-radius:2px}
+.opts{margin-top:2px}
+.fig{position:relative;display:inline-block;margin:4px 8px 4px 0;vertical-align:top;line-height:0;border:1px solid transparent}
+.fig:hover{border-color:#bbb}
+.fig img{display:block;max-width:100%;user-select:none}
+.fig .rz{position:absolute;right:-5px;bottom:-5px;width:12px;height:12px;background:var(--ac);border-radius:3px;cursor:nwse-resize;opacity:0}
+.fig:hover .rz{opacity:1}
+.fig .fx{position:absolute;right:-8px;top:-8px;width:18px;height:18px;border:0;border-radius:9px;background:var(--ac);color:#fff;font-size:11px;line-height:18px;padding:0;cursor:pointer;opacity:0}
+.fig:hover .fx{opacity:1}
+.figs{display:flex;flex-wrap:wrap}
+.figs.r{justify-content:flex-end}.figs.c{justify-content:center}
+.tbl{border-collapse:collapse;margin:6px 0;font-size:14px}
+.tbl td{border:1px solid #555;padding:3px 6px;min-width:36px;text-align:center}
+.pass{background:#f5f3ef;padding:8px 10px;border-left:4px solid #c9b79c;font-size:15px}
+.m .katex{font-size:1em}
+u.d{text-decoration-style:double}
+.mini{font-size:11px;color:var(--mut);margin:2px 0 0 44px}
+#addq{margin:10px 0 0 44px;font-size:13px}
+#addq button{font:inherit;padding:5px 10px;border:1px dashed #b9b2a7;border-radius:8px;background:#fff;color:#777;cursor:pointer}
+#msg{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#222;color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;display:none;z-index:50}
+#gate{max-width:560px;margin:80px auto;background:#fff;padding:28px;border-radius:12px;font-size:15px;line-height:1.7}
+@media print{#bar,.gut,.pgline{display:none!important}body{background:#fff}#sheet{box-shadow:none}}
+</style>
+</head>
+<body>
+<div id="bar">
+  <b>考卷編輯器（試作）</b>
+  <button onclick="fmt('underline')" title="選取文字後加底線"><u>U</u> 底線</button>
+  <button onclick="addQ()">＋ 新增題目</button>
+  <span id="stat"></span>
+  <span class="sp"></span>
+  <span class="hint">這份考卷是獨立的一份，改這裡不會動到題庫</span>
+  <button class="pri" onclick="exportWord()">⬇ 輸出 Word</button>
+</div>
+<div id="wrap"><div id="sheet"></div></div>
+<div id="msg"></div>
+<script>
+'use strict';
+const UL_D='\uE020',UL_S='\uE021',UL_C='\uE022';
+let SPEC=null,DIRTY=false;
+const $=(s,r)=>(r||document).querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const toast=(t,ms)=>{const m=$('#msg');m.textContent=t;m.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>m.style.display='none',ms||2200);};
+const dirty=()=>{DIRTY=true;};
+window.addEventListener('beforeunload',e=>{if(DIRTY){e.preventDefault();e.returnValue='';}});
+
+/* ───── 文字 ⇄ DOM（只轉換正在編輯的那一個框，不動其他題） ───── */
+function rawToHtml(raw,editing){
+  let out='',i=0,s=String(raw||'');
+  const parts=s.split(/(\$[^$\n]+\$)/);
+  for(const p of parts){
+    if(/^\$[^$\n]+\$$/.test(p)){
+      const tex=p.slice(1,-1);
+      if(editing){out+=esc(p);continue;}
+      let h;try{h=window.katex?katex.renderToString(tex,{throwOnError:false}):esc(p);}catch(e){h=esc(p);}
+      out+='<span class="m" contenteditable="false" data-tex="'+esc(tex).replace(/"/g,'&quot;')+'">'+h+'</span>';
+    }else{
+      out+=esc(p).replace(new RegExp(UL_D,'g'),'<u class="d">').replace(new RegExp(UL_S,'g'),'<u>').replace(new RegExp(UL_C,'g'),'</u>').replace(/\n/g,'<br>');
+    }
+  }
+  return out;
+}
+function domToRaw(el){
+  let out='';
+  const walk=n=>{
+    n.childNodes.forEach(c=>{
+      if(c.nodeType===3){out+=c.nodeValue.replace(/\u200b/g,'');return;}
+      if(c.nodeType!==1)return;
+      const t=c.tagName;
+      if(t==='BR'){out+='\n';return;}
+      if(c.classList.contains('m')){out+='$'+(c.dataset.tex||'')+'$';return;}
+      if(t==='U'){out+=(c.classList.contains('d')?UL_D:UL_S);walk(c);out+=UL_C;return;}
+      if(t==='DIV'||t==='P'){if(out&&!out.endsWith('\n'))out+='\n';walk(c);return;}
+      walk(c);
+    });
+  };
+  walk(el);return out.replace(/\n+$/,'');
+}
+function bindText(el,get,set){
+  el.contentEditable='true';el.spellcheck=false;
+  el.innerHTML=rawToHtml(get(),false);
+  el.addEventListener('focus',()=>{el.innerHTML=rawToHtml(get(),true);});     // 編輯時算式顯示原始碼
+  el.addEventListener('blur',()=>{const raw=domToRaw(el);set(raw);el.innerHTML=rawToHtml(raw,false);});
+  el.addEventListener('input',dirty);
+  el.addEventListener('beforeinput',e=>{if(e.inputType==='insertParagraph'){e.preventDefault();document.execCommand('insertLineBreak');}});
+  el.addEventListener('paste',e=>{e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t);});
+}
+function fmt(c){document.execCommand(c);dirty();}
+
+/* ───── 圖片、表格 ───── */
+function figUrl(im){
+  if(!im._url){const b=new Blob([im.bytes instanceof Uint8Array?im.bytes:new Uint8Array(im.bytes)],{type:'image/png'});im._url=URL.createObjectURL(b);}
+  return im._url;
+}
+const PX=9525;
+function figsEl(it){
+  const box=document.createElement('div');box.className='figs'+(it.figAlign==='right'?' r':it.figAlign==='center'?' c':'');
+  (it.imgs||[]).forEach((im,k)=>{
+    const f=document.createElement('div');f.className='fig';
+    const img=document.createElement('img');img.src=figUrl(im);img.style.width=Math.round(im.cx/PX)+'px';img.draggable=false;
+    const rz=document.createElement('span');rz.className='rz';
+    const fx=document.createElement('button');fx.className='fx';fx.textContent='✕';fx.title='刪除圖片';
+    fx.onclick=()=>{it.imgs.splice(k,1);dirty();f.remove();};
+    rz.onpointerdown=e=>{
+      e.preventDefault();rz.setPointerCapture(e.pointerId);
+      const x0=e.clientX,w0=im.cx/PX,ratio=im.cy/im.cx;
+      rz.onpointermove=ev=>{const w=Math.max(40,Math.min(640,w0+ev.clientX-x0));img.style.width=w+'px';im.cx=Math.round(w*PX);im.cy=Math.round(w*ratio*PX);};
+      rz.onpointerup=()=>{rz.onpointermove=null;rz.onpointerup=null;dirty();};
+    };
+    f.append(img,rz,fx);box.appendChild(f);
+  });
+  return box;
+}
+function tablesEl(it){
+  const wrap=document.createElement('div');
+  (it.tables||[]).forEach(t=>{
+    const tb=document.createElement('table');tb.className='tbl';
+    (t.rows||[]).forEach((row,r)=>{
+      const tr=document.createElement('tr');
+      row.forEach((txt,c)=>{
+        const td=document.createElement('td');const d=document.createElement('div');d.className='tc';
+        if(t.colW&&t.colW[c])td.style.width=Math.round(t.colW[c]/15)+'px';
+        bindText(d,()=>t.rows[r][c],v=>{t.rows[r][c]=v;});
+        td.appendChild(d);tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+    wrap.appendChild(tb);
+  });
+  return wrap;
+}
+
+/* ───── 畫面：一次建好，之後只更新被動到的那一題 ───── */
+function renumber(){
+  let n=0;
+  SPEC.sections.forEach(s=>s.items.forEach(it=>{it.no=++n;}));
+  document.querySelectorAll('.q').forEach(q=>{const it=q._it;const no=q.querySelector('.no');if(no)no.firstChild.nodeValue=it.no+'.';});
+  $('#stat').textContent=n+' 題';
+}
+function qEl(sec,it){
+  const q=document.createElement('div');q.className='q';q._it=it;q._sec=sec;
+  const gut=document.createElement('div');gut.className='gut';
+  const drag=document.createElement('button');drag.className='drag';drag.textContent='⋮⋮';drag.title='拖曳換順序';drag.draggable=true;
+  const del=document.createElement('button');del.textContent='✕';del.title='從這份考卷移除（不會動題庫）';
+  del.onclick=()=>{if(!confirm('把這題從這份考卷移除？（題庫不受影響）'))return;sec.items.splice(sec.items.indexOf(it),1);q.remove();dirty();renumber();pg();};
+  const al=document.createElement('button');al.textContent='▤';al.title='圖片靠左／置中／靠右（切換）';
+  al.onclick=()=>{it.figAlign=it.figAlign==='right'?'center':it.figAlign==='center'?'left':'right';it.imgs&&it.imgs.forEach(im=>{im.align=it.figAlign;});const f=q.querySelector('.figs');if(f)f.className='figs'+(it.figAlign==='right'?' r':it.figAlign==='center'?' c':'');dirty();toast('圖片：'+({right:'靠右',center:'置中',left:'靠左'}[it.figAlign]));};
+  gut.append(drag,del,al);q.appendChild(gut);
+  drag.ondragstart=e=>{e.dataTransfer.setData('text/plain',it.id);e.dataTransfer.effectAllowed='move';e.dataTransfer.setDragImage(q,10,10);q.classList.add('dragging');window.__drag=q;};
+  drag.ondragend=()=>{q.classList.remove('dragging');document.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));window.__drag=null;};
+  q.ondragover=e=>{const d=window.__drag;if(!d||d===q||d._sec!==sec)return;e.preventDefault();q.classList.add('drop');};
+  q.ondragleave=()=>q.classList.remove('drop');
+  q.ondrop=e=>{e.preventDefault();q.classList.remove('drop');const d=window.__drag;if(!d||d===q||d._sec!==sec)return;
+    const a=sec.items.indexOf(d._it);sec.items.splice(a,1);const b=sec.items.indexOf(it);sec.items.splice(b,0,d._it);
+    q.parentNode.insertBefore(d,q);dirty();renumber();pg();};
+  const row=document.createElement('div');row.className='qrow';
+  const no=document.createElement('div');no.className='no';no.appendChild(document.createTextNode(it.no+'.'));
+  row.appendChild(no);
+  if(it.kind==='choice'){
+    const br=document.createElement('span');br.className='br';br.append('(');
+    const inp=document.createElement('input');inp.value=it.ans||'';inp.placeholder=' ';inp.title='答案（Word 裡是隱藏文字）';
+    inp.oninput=()=>{it.ans=inp.value.trim().toUpperCase();dirty();};
+    br.append(inp,')');row.appendChild(br);
+  }
+  const body=document.createElement('div');body.className='body';body.style.paddingLeft='6px';
+  if(it.passage){const p=passEl(it);q.insertBefore(p,q.firstChild.nextSibling);}
+  const st=document.createElement('div');st.className='stem';bindText(st,()=>it.stem,v=>{it.stem=v;});body.appendChild(st);
+  if(it.kind==='choice'&&it.options){
+    const os=document.createElement('div');os.className='opts';
+    it.options.forEach((o,k)=>{const d=document.createElement('div');d.className='opt';bindText(d,()=>it.options[k],v=>{it.options[k]=v;});os.appendChild(d);});
+    body.appendChild(os);
+  }
+  if((it.imgs||[]).length)body.appendChild(figsEl(it));
+  if((it.tables||[]).length)body.appendChild(tablesEl(it));
+  row.appendChild(body);q.appendChild(row);
+  return q;
+}
+function passEl(it){
+  const ps=it.passage;const p=document.createElement('div');p.className='pass';
+  const lab=document.createElement('div');lab.className='mini';lab.style.margin='0 0 4px';lab.textContent='◎ 題組文章'+(ps.range?'（第 '+ps.range+' 題）':'');
+  const t=document.createElement('div');t.className='ptxt';bindText(t,()=>ps.text,v=>{ps.text=v;});
+  p.append(lab,t);
+  if((ps.imgs||[]).length)p.appendChild(figsEl({imgs:ps.imgs}));
+  return p;
+}
+function build(){
+  const sh=$('#sheet');sh.innerHTML='';
+  const h=SPEC.meta&&SPEC.meta.xuliHead!==undefined?SPEC.meta.xuliHead:(SPEC.title||'');
+  const hd=document.createElement('div');hd.id='head';
+  const t=document.createElement('div');t.className='t';t.contentEditable='true';t.spellcheck=false;t.textContent=h||SPEC.title||'';
+  t.oninput=()=>{dirty();};t.onblur=()=>{const v=t.textContent.trim();if(SPEC.meta)SPEC.meta.xuliHead=v;SPEC.title=v||SPEC.title;};
+  const r=document.createElement('div');r.className='r';r.textContent='姓名：　　　成績：';
+  hd.append(t,r);sh.appendChild(hd);
+  SPEC.sections.forEach(sec=>{
+    if(sec.title&&SPEC.style!=='xuli'){const s=document.createElement('div');s.className='sec';s.textContent=sec.title+(sec.score?'　'+sec.score:'');sh.appendChild(s);}
+    sec.items.forEach(it=>sh.appendChild(qEl(sec,it)));
+  });
+  const ad=document.createElement('div');ad.id='addq';sh.appendChild(ad);
+  renumber();pg();
+}
+function addQ(){
+  const sec=SPEC.sections[SPEC.sections.length-1];
+  const it={id:'new'+Date.now(),no:0,kind:'open',stem:'新題目',options:[],layout:{},ans:'',sol:'',imgs:[],tables:[]};
+  sec.items.push(it);const q=qEl(sec,it);$('#sheet').insertBefore(q,$('#addq'));renumber();pg();
+  const st=q.querySelector('.stem');st.focus();document.execCommand('selectAll');q.scrollIntoView({block:'center'});dirty();
+}
+/* 估計的換頁位置（Word 實際換頁會有幾行差異），只在停手後更新 */
+let _pgT=0;
+function pg(){clearTimeout(_pgT);_pgT=setTimeout(()=>{
+  const sh=$('#sheet');sh.querySelectorAll('.pgline').forEach(x=>x.remove());
+  const H=1123,n=Math.ceil(sh.scrollHeight/H);
+  for(let i=1;i<n;i++){const l=document.createElement('div');l.className='pgline';l.style.top=(i*H)+'px';l.innerHTML='<span>↑ 第 '+i+' 頁（估計）</span>';sh.appendChild(l);}
+},250);}
+new ResizeObserver(pg).observe(document.getElementById('sheet'));
+
+/* ───── 輸出：直接用這份編輯內容，不再經過題庫或重新組版 ───── */
+async function exportWord(){
+  try{
+    document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
+    toast('產生 Word 中…',8000);
+    SPEC.sections.forEach(s=>s.items.forEach(it=>{
+      if(it.layout===undefined)it.layout={};
+      (it.imgs||[]).forEach(im=>{if(!(im.bytes instanceof Uint8Array))im.bytes=new Uint8Array(im.bytes);});
+    }));
+    const blob=await ZZExam.buildDocx(SPEC);
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(SPEC.title||'考卷')+'_編輯器版.docx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+    DIRTY=false;toast('已輸出 Word');
+  }catch(e){console.error(e);toast('輸出失敗：'+e.message,5000);}
+}
+
+/* ───── 啟動：向開啟本頁的組卷頁要目前選好的題目 ───── */
+(async()=>{
+  try{
+    if(!window.opener||!window.opener.__edProto)throw new Error('no-opener');
+    SPEC=await window.opener.__edProto();
+    build();
+  }catch(e){
+    $('#wrap').innerHTML='<div id="gate"><b>請從題庫的「組卷預覽」開啟這個編輯器。</b><br>在題庫選好題目 → 組卷 → 預覽畫面工具列按「✦ 試作編輯器」，這一頁就會帶入你選的題目。</div>';
+  }
+})();
+</script>
+</body>
+</html>
